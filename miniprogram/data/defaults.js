@@ -21,7 +21,10 @@ function createDefaults() {
       { id: 's2', name: '鸡蛋', quantity: '6个', expiryDate: formatDate(addDays(today, 12)) },
       { id: 's3', name: '葱', quantity: '3根', expiryDate: formatDate(addDays(today, 1)) }
     ],
-    history: []
+    history: [],
+    plans: [],
+    wishes: [],
+    activities: []
   };
 }
 

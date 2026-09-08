@@ -1,0 +1,44 @@
+.kitchen-page {
+  min-height: 100vh;
+  background: var(--paper);
+}
+
+.kitchen-header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  padding: 20rpx 36rpx 16rpx;
+  background: var(--paper);
+  border-bottom: 1rpx solid var(--line);
+}
+
+.kitchen-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 6rpx;
+}
+
+.kitchen-segments {
+  display: flex;
+  gap: 8rpx;
+  margin-top: 20rpx;
+  padding: 8rpx;
+  background: var(--paper-light);
+  border: 1rpx solid var(--line);
+  border-radius: 999rpx;
+}
+
+.kitchen-segments .segment {
+  flex: 1;
+  text-align: center;
+  padding: 14rpx 0;
+  font-size: 28rpx;
+  color: var(--ink-soft);
+  border-radius: 999rpx;
+}
+
+.kitchen-segments .segment.is-active {
+  background: #617b6b;
+  color: #fbf7eb;
+  font-weight: 600;
+}

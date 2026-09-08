@@ -1,0 +1,26 @@
+{
+  "name": "xiguifei-kitchen-miniprogram",
+  "version": "1.0.0",
+  "private": true,
+  "description": "两个人的共同生活 · 熹贵妃的小厨房",
+  "scripts": {
+    "test": "jest",
+    "test:unit": "jest tests/unit --runInBand",
+    "test:e2e": "jest tests/e2e --runInBand --detectOpenHandles"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "roots": [
+      "<rootDir>/tests"
+    ],
+    "testMatch": [
+      "**/*.test.js",
+      "**/*.e2e.js"
+    ],
+    "testTimeout": 60000
+  },
+  "devDependencies": {
+    "jest": "^29.7.0",
+    "miniprogram-automator": "^0.12.1"
+  }
+}

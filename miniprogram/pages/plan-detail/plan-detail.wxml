@@ -1,0 +1,182 @@
+<view class="page-shell detail-page" wx:if="{{plan}}">
+  <view class="detail-segments" wx:if="{{hasItinerary}}">
+    <view class="detail-segment {{segment === 'overview' ? 'is-active' : ''}}" data-segment="overview" bindtap="setSegment">概览</view>
+    <view class="detail-segment {{segment === 'execute' ? 'is-active' : ''}}" data-segment="execute" bindtap="setSegment">执行</view>
+  </view>
+
+  <block wx:if="{{segment === 'overview'}}">
+    <view class="detail-cover">
+      <image src="{{plan.cover}}" mode="aspectFill" />
+      <text class="detail-type-chip">{{plan.typeLabel}} · {{plan.statusLabel}}</text>
+    </view>
+
+    <view wx:if="{{plan.mapImage}}" class="detail-map paper-card">
+      <view class="detail-map-inner">
+        <image src="{{plan.mapImage}}" mode="aspectFill" />
+        <view wx:for="{{plan.mapCities}}" wx:key="name" class="map-city" style="left: {{item.x}}%; top: {{item.y}}%"><text>{{item.name}}</text></view>
+      </view>
+      <view class="detail-map-foot"><text>路线：{{plan.mapCities.length ? plan.mapCities[0].name + ' → ' + plan.mapCities[plan.mapCities.length - 1].name : '待定'}}</text><small>边走边补城市也是乐趣</small></view>
+    </view>
+
+    <view class="detail-head paper-card">
+      <view class="detail-head-row"><strong>{{plan.title}}</strong><text class="plan-status {{plan.status}}">{{plan.statusLabel}}</text></view>
+      <small>{{plan.dateText}}{{plan.status !== 'draft' ? ' · ' + plan.countdown : ''}}</small>
+      <view class="plan-card-progress"><view class="plan-progress-bar"><view class="plan-progress-fill" style="width: {{progress.percent}}%"></view></view><text>{{progress.done}}/{{progress.total}}</text></view>
+      <small class="detail-remaining">还有 {{progress.remaining}} 项待准备</small>
+    </view>
+
+    <view class="module-grid">
+      <view wx:for="{{modules}}" wx:key="key" class="module-cell paper-card" data-key="{{item.key}}" bindtap="openSheet">
+        <text class="module-value">{{item.value}}</text>
+        <text class="module-label">{{item.label}}</text>
+      </view>
+    </view>
+
+    <view class="detail-actions">
+      <button class="soft-button" bindtap="remindPartner">提醒搭档（还有 {{progress.remaining}} 项）</button>
+      <button class="soft-button" bindtap="togglePlanStatus">{{plan.status === 'done' ? '重新打开' : '标记完成'}}</button>
+    </view>
+  </block>
+
+  <block wx:if="{{segment === 'execute' && hasItinerary}}">
+    <scroll-view scroll-x enhanced show-scrollbar="{{false}}" class="day-strip">
+      <view class="day-pill {{dayIndex === item.index ? 'is-active' : ''}}" wx:for="{{dayStrip}}" wx:key="index" data-index="{{item.index}}" bindtap="selectDay">
+        <text>D{{item.day}}</text>
+        <small>{{item.dateText}}</small>
+      </view>
+    </scroll-view>
+
+    <view wx:if="{{activeDay}}" class="day-detail">
+      <view class="day-itinerary paper-card">
+        <view class="sheet-head-inline"><text class="card-eyebrow">D{{activeDay.day}} · {{activeDay.city}}</text></view>
+        <block wx:for="{{plan.itinerary}}" wx:key="day" wx:if="{{item.day === activeDay.day}}">
+          <strong class="day-title">{{item.title}}</strong>
+          <view wx:if="{{item.traffic}}" class="day-line"><text class="line-icon">🚗</text><text>{{item.traffic}}</text></view>
+          <view wx:if="{{item.stay}}" class="day-line"><text class="line-icon">🏠</text><text>住：{{item.stay}}</text></view>
+          <view wx:if="{{item.scenes.length}}" class="day-scenes"><text wx:for="{{item.scenes}}" wx:for-item="scene" wx:key="*this" class="chip">{{scene}}</text></view>
+        </block>
+      </view>
+
+      <view class="section-head"><text>当天的预订</text><text>{{dayBookings.length ? dayBookings.length + ' 笔' : '没有'}}</text></view>
+      <view class="booking-list">
+        <view wx:for="{{dayBookings}}" wx:key="id" class="booking-row paper-card" data-id="{{item.id}}" bindtap="toggleBooking">
+          <view class="booking-copy"><text class="booking-type">{{item.typeLabel}}</text><strong>{{item.title}}</strong><small>{{item.subtitle}}</small></view>
+          <view class="booking-side"><text class="booking-status {{item.status}}">{{item.statusLabel}}</text><small class="booking-hint">{{item.status === 'pending' ? '点一下确认' : '点一下撤销'}}</small></view>
+        </view>
+        <view wx:if="{{!dayBookings.length}}" class="day-empty">这一天没有预订，自由活动。</view>
+      </view>
+
+      <view class="section-head"><text>物资清单</text><text>{{progress.done}}/{{progress.total}}</text></view>
+      <view class="owner-chips">
+        <view class="chip {{checklistFilter === 'all' ? 'is-active' : ''}}" data-filter="all" bindtap="setChecklistFilter">全部</view>
+        <view class="chip {{checklistFilter === 'me' ? 'is-active' : ''}}" data-filter="me" bindtap="setChecklistFilter">我的</view>
+        <view class="chip {{checklistFilter === 'partner' ? 'is-active' : ''}}" data-filter="partner" bindtap="setChecklistFilter">她的</view>
+      </view>
+      <view class="execute-checklist paper-card">
+        <view wx:for="{{dayChecklist}}" wx:key="id" class="check-row" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="togglePacked">
+          <view class="check-mark {{item.packed ? 'is-done' : ''}}">{{item.packed ? '✓' : ''}}</view>
+          <view class="check-copy"><strong class="{{item.packed ? 'is-done' : ''}}">{{item.name}}</strong><small>{{item.ownerLabel}}{{item.quantity ? ' · ' + item.quantity : ''}}{{item.note ? ' · ' + item.note : ''}}</small></view>
+        </view>
+      </view>
+    </view>
+
+    <button class="primary-button remind-button" bindtap="remindPartner">提醒她完成{{progress.remaining}}项</button>
+  </block>
+</view>
+
+<view wx:if="{{activeSheet === 'itinerary'}}" class="sheet-overlay" bindtap="closeSheet">
+  <view class="bottom-sheet" catchtap="noop">
+    <view class="sheet-head"><view><text>行程总览</text><strong>{{plan.itinerary.length}} 天，慢慢走</strong></view><button class="sheet-close" bindtap="closeSheet">×</button></view>
+    <scroll-view scroll-y class="sheet-scroll">
+      <view class="itinerary-row" wx:for="{{plan.itinerary}}" wx:key="day">
+        <view class="itinerary-day"><text>D{{item.day}}</text><small>{{item.date}}</small></view>
+        <view class="itinerary-copy"><strong>{{item.city}}</strong><text>{{item.title}}</text><small wx:if="{{item.stay}}">住：{{item.stay}}</small></view>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+
+<view wx:if="{{activeSheet === 'checklist'}}" class="sheet-overlay" bindtap="closeSheet">
+  <view class="bottom-sheet" catchtap="noop">
+    <view class="sheet-head"><view><text>物资清单</text><strong>一起把行李备齐</strong></view><button class="sheet-close" bindtap="closeSheet">×</button></view>
+    <scroll-view scroll-y class="sheet-scroll">
+      <view class="check-group" wx:for="{{groupedChecklist}}" wx:for-item="group" wx:key="category">
+        <text class="check-category">{{group.category}}</text>
+        <view wx:for="{{group.items}}" wx:key="id" class="check-row" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="togglePacked">
+          <view class="check-mark {{item.packed ? 'is-done' : ''}}">{{item.packed ? '✓' : ''}}</view>
+          <view class="check-copy"><strong class="{{item.packed ? 'is-done' : ''}}">{{item.name}}</strong><small>{{item.ownerLabel}}{{item.quantity ? ' · ' + item.quantity : ''}}{{item.note ? ' · ' + item.note : ''}}</small></view>
+          <text wx:if="{{item.needBuy}}" class="need-buy">要买</text>
+        </view>
+      </view>
+      <view class="add-row">
+        <input class="text-input" placeholder="补充一件物资" value="{{newItemName}}" bindinput="newItemInput" />
+        <view class="owner-chips">
+          <view class="chip {{newItemOwner === 'me' ? 'is-active' : ''}}" data-owner="me" bindtap="setNewItemOwner">我带</view>
+          <view class="chip {{newItemOwner === 'partner' ? 'is-active' : ''}}" data-owner="partner" bindtap="setNewItemOwner">她带</view>
+        </view>
+        <button class="soft-button" bindtap="addChecklistItem">＋ 添加</button>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+
+<view wx:if="{{activeSheet === 'bookings'}}" class="sheet-overlay" bindtap="closeSheet">
+  <view class="bottom-sheet" catchtap="noop">
+    <view class="sheet-head"><view><text>预订</text><strong>{{plan.bookings.length}} 笔预订</strong></view><button class="sheet-close" bindtap="closeSheet">×</button></view>
+    <scroll-view scroll-y class="sheet-scroll">
+      <view class="booking-row flat" wx:for="{{plan.bookings}}" wx:key="id" data-id="{{item.id}}" bindtap="toggleBooking">
+        <view class="booking-copy"><text class="booking-type">{{item.typeLabel}}</text><strong>{{item.title}}</strong><small>{{item.subtitle}}</small><small wx:if="{{item.note}}">{{item.note}}</small></view>
+        <view class="booking-side"><text class="booking-status {{item.status}}">{{item.statusLabel}}</text><text class="booking-amount">¥{{item.amount}}</text></view>
+      </view>
+      <view class="sheet-hint">点一下可以在 待支付 / 已确认 之间切换</view>
+    </scroll-view>
+  </view>
+</view>
+
+<view wx:if="{{activeSheet === 'todos'}}" class="sheet-overlay" bindtap="closeSheet">
+  <view class="bottom-sheet" catchtap="noop">
+    <view class="sheet-head"><view><text>待办事项</text><strong>一件件来</strong></view><button class="sheet-close" bindtap="closeSheet">×</button></view>
+    <scroll-view scroll-y class="sheet-scroll">
+      <view wx:for="{{plan.todos}}" wx:key="id" class="check-row" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="toggleTodo">
+        <view class="check-mark {{item.done ? 'is-done' : ''}}">{{item.done ? '✓' : ''}}</view>
+        <view class="check-copy"><strong class="{{item.done ? 'is-done' : ''}}">{{item.title}}</strong><small>{{item.owner === 'me' ? '我' : '她'}} · {{item.dueDate}}前</small></view>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+
+<view wx:if="{{activeSheet === 'forms'}}" class="sheet-overlay" bindtap="closeSheet">
+  <view class="bottom-sheet" catchtap="noop">
+    <view class="sheet-head"><view><text>问卷</text><strong>把答案填好交给摄影师</strong></view><button class="sheet-close" bindtap="closeSheet">×</button></view>
+    <scroll-view scroll-y class="sheet-scroll">
+      <view class="form-block" wx:for="{{plan.forms}}" wx:for-item="form" wx:key="id">
+        <view class="form-head"><strong>{{form.title}}</strong><small>{{form.updatedAt}}</small></view>
+        <view class="form-question" wx:for="{{form.questions}}" wx:for-item="question" wx:key="id">
+          <text>{{question.label}}</text>
+          <input wx:if="{{question.type === 'text'}}" class="text-input" value="{{question.answer}}" placeholder="写点什么" data-form="{{form.id}}" data-question="{{question.id}}" bindblur="saveAnswer" />
+          <view wx:else class="owner-chips">
+            <view wx:for="{{question.options}}" wx:for-item="option" wx:key="*this" class="chip {{question.answer === option ? 'is-active' : ''}}" data-form="{{form.id}}" data-question="{{question.id}}" data-option="{{option}}" bindtap="chooseAnswer">{{option}}</view>
+          </view>
+        </view>
+      </view>
+    </scroll-view>
+  </view>
+</view>
+
+<view wx:if="{{activeSheet === 'budget'}}" class="sheet-overlay" bindtap="closeSheet">
+  <view class="bottom-sheet" catchtap="noop">
+    <view class="sheet-head"><view><text>预算</text><strong>共 ¥{{plan.budget.total}} · 已付 ¥{{plan.paidTotal}}</strong></view><button class="sheet-close" bindtap="closeSheet">×</button></view>
+    <scroll-view scroll-y class="sheet-scroll">
+      <view class="budget-row" wx:for="{{plan.budget.entries}}" wx:key="id" data-id="{{item.id}}" bindtap="toggleBudget">
+        <view class="check-mark {{item.paid ? 'is-done' : ''}}">{{item.paid ? '✓' : ''}}</view>
+        <view class="check-copy"><strong class="{{item.paid ? 'is-done' : ''}}">{{item.name}}</strong></view>
+        <text class="booking-amount">¥{{item.amount}}</text>
+      </view>
+      <view class="add-row">
+        <input class="text-input" placeholder="名目，比如 手信" value="{{budgetName}}" bindinput="budgetNameInput" />
+        <input class="text-input amount" type="digit" placeholder="金额" value="{{budgetAmount}}" bindinput="budgetAmountInput" />
+        <button class="soft-button" bindtap="addBudget">＋ 记一笔</button>
+      </view>
+    </scroll-view>
+  </view>
+</view>

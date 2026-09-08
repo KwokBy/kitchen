@@ -3,11 +3,10 @@ const { createDefaults } = require('../data/defaults');
 const STORAGE_KEY = 'xiguifei-kitchen-v1';
 
 function loadState() {
-  const saved = wx.getStorageSync(STORAGE_KEY);
+  let saved = wx.getStorageSync(STORAGE_KEY);
   if (!saved || !saved.dishes) {
-    const initial = createDefaults();
-    wx.setStorageSync(STORAGE_KEY, initial);
-    return initial;
+    saved = createDefaults();
+    wx.setStorageSync(STORAGE_KEY, saved);
   }
   let changed = false;
   if ((saved.version || 1) < 2 || !saved.identity || typeof saved.identity.avatarUrl !== 'string' || typeof saved.identity.profileComplete !== 'boolean') {
@@ -25,7 +24,19 @@ function loadState() {
     saved.dishes.forEach(dish => { dish.planDates = []; });
     changed = true;
   }
-  saved.version = 4;
+  if ((saved.version || 1) < 5 || !Array.isArray(saved.plans)) {
+    const { buildXinjiangPlan, buildWishes, buildActivities } = require('../data/plan-template');
+    saved.plans = [buildXinjiangPlan()];
+    saved.wishes = buildWishes();
+    saved.activities = buildActivities();
+    changed = true;
+  } else if ((saved.version || 1) < 6) {
+    // v6：计划区只保留新疆行程，清掉旧的演示计划；愿望和厨房数据不动
+    const { buildXinjiangPlan } = require('../data/plan-template');
+    saved.plans = [buildXinjiangPlan()];
+    changed = true;
+  }
+  saved.version = 6;
   if (changed) wx.setStorageSync(STORAGE_KEY, saved);
   return saved;
 }

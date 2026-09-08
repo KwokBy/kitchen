@@ -1,6 +1,6 @@
 <view class="page-shell today-page">
   <view class="today-top"><text class="eyebrow">{{dateText}}</text><button class="notification-entry" bindtap="openNotifications">消息<text wx:if="{{unreadCount}}">{{unreadCount > 9 ? '9+' : unreadCount}}</text></button></view>
-  <view wx:if="{{dishes.length}}" class="meal-notice">已为今日食谱安排 {{dishes.length}} 道菜</view>
+  <view wx:if="{{dishes.length}}" class="meal-notice">今日 {{dishes.length}} 道菜{{doneCount ? '，已做好 ' + doneCount + ' 道' : ''}}</view>
   <image class="menu-book" src="/assets/illustrations/menu-book.png" mode="aspectFit" />
   <view class="quick-actions"><button class="soft-button" bindtap="goMenu"><text class="quick-icon">✦</text><text>我想吃的</text></button><button class="is-active" bindtap="goHistory"><text>我烧过的</text></button></view>
   <view class="kitchen-reminders">
@@ -16,10 +16,11 @@
   <view class="section-head today-section-head"><text>今日食谱</text><text>{{dishes.length ? dishes.length + ' 道菜' : '还没安排'}}</text></view>
   <view class="today-board">
     <scroll-view wx:if="{{dishes.length}}" scroll-x enhanced show-scrollbar="{{false}}" class="today-dish-scroll">
-      <view class="today-dish-row {{dishes.length <= 2 ? 'is-few' : ''}}"><view wx:for="{{dishes}}" wx:key="id" class="today-dish-card"><view class="today-dish-image dish-composite"><image class="plate-layer" src="{{item.plateImage}}" mode="aspectFit" /><image class="food-layer" src="{{item.image}}" mode="aspectFit" /></view><text>{{item.name}}</text><small>{{item.note}}</small></view></view>
+      <view class="today-dish-row {{dishes.length <= 2 ? 'is-few' : ''}}"><view wx:for="{{dishes}}" wx:key="id" class="today-dish-card {{item.isDone ? 'is-done' : ''}}"><view class="today-dish-image dish-composite {{item.isDone ? 'is-done' : ''}}"><image class="plate-layer" src="{{item.plateImage}}" mode="aspectFit" /><image class="food-layer" src="{{item.image}}" mode="aspectFit" /><view wx:if="{{item.isDone}}" class="done-stamp">已做好</view></view><text>{{item.name}}</text><small wx:if="{{item.isDone}}" class="done-note">已记录 · <text class="done-undo" data-id="{{item.id}}" catchtap="undoMeal">撤销</text></small><small wx:else>{{item.note}}</small></view></view>
     </scroll-view>
     <view wx:else class="empty-today"><text>今天还没安排菜</text><small>先去菜单挑一道想吃的</small></view>
-    <view class="today-actions"><button class="soft-button" bindtap="goMenu">帮我想道菜</button><button wx:if="{{dishes.length}}" class="primary-button" bindtap="startMeal">做完了，更新冰箱</button></view>
+    <view class="today-actions"><button class="soft-button" bindtap="goMenu">帮我想道菜</button><button wx:if="{{pendingCount}}" class="primary-button" bindtap="startMeal">做完了，更新冰箱</button></view>
+    <view wx:if="{{doneCount && !pendingCount}}" class="done-banner">今天的饭都记录好了，冰箱也更新过了 ✓</view>
   </view>
 
   <view class="section-head tomorrow-head"><text>明日食谱</text><text>{{tomorrowDishes.length ? tomorrowDishes.length + ' 道菜' : '还没安排'}}</text></view>

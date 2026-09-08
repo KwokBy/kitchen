@@ -1,0 +1,8 @@
+{
+  "navigationBarTitleText": "熹贵妃的小厨房",
+  "usingComponents": {
+    "today-panel": "../../components/kitchen/today-panel",
+    "menu-panel": "../../components/kitchen/menu-panel",
+    "fridge-panel": "../../components/kitchen/fridge-panel"
+  }
+}

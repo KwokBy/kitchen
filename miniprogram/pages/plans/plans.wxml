@@ -1,0 +1,60 @@
+<view class="page-shell plans-page">
+  <view class="plans-heading">
+    <text class="page-title">共同计划</text>
+    <text class="page-subtitle">把想一起做的事，变成一件件能完成的事。</text>
+  </view>
+
+  <view class="plans-filters">
+    <view wx:for="{{filters}}" wx:key="key" class="filter-chip {{filter === item.key ? 'is-active' : ''}}" data-key="{{item.key}}" bindtap="setFilter">{{item.label}}</view>
+  </view>
+
+  <button class="wishlist-entry paper-card" bindtap="goWishlist">
+    <view class="wishlist-hearts"><text>♥</text><text>♥</text></view>
+    <view class="wishlist-copy"><strong>一起想做</strong><small>{{wishCount}} 个愿望，看一个就去一次</small></view>
+    <text class="wishlist-arrow">›</text>
+  </button>
+
+  <view class="plan-cards">
+    <view wx:for="{{planCards}}" wx:key="id" class="plan-card paper-card" data-id="{{item.id}}" bindtap="openPlan">
+      <view class="plan-card-cover">
+        <image src="{{item.cover}}" mode="aspectFill" />
+        <text class="plan-type-chip">{{item.typeLabel}}</text>
+        <text wx:if="{{item.status === 'draft'}}" class="plan-draft-tag">草稿</text>
+      </view>
+      <view class="plan-card-body">
+        <view class="plan-card-head"><strong>{{item.title}}</strong><text class="plan-status {{item.status}}">{{item.statusLabel}}</text></view>
+        <small>{{item.dateText}}{{item.status !== 'draft' ? ' · ' + item.countdown : ''}}</small>
+        <view class="plan-card-progress">
+          <view class="plan-progress-bar"><view class="plan-progress-fill" style="width: {{item.percent}}%"></view></view>
+          <text>{{item.done}}/{{item.total}}</text>
+        </view>
+      </view>
+    </view>
+    <view wx:if="{{!planCards.length}}" class="plan-empty paper-card">这个分类下还没有计划，新建一个吧。</view>
+  </view>
+
+  <button class="primary-button create-plan" bindtap="openCreate">＋ 新建计划</button>
+</view>
+
+<view wx:if="{{showCreate}}" class="sheet-overlay" bindtap="closeCreate">
+  <view class="bottom-sheet create-sheet" catchtap="noop">
+    <view class="sheet-head"><view><text>新计划</text><strong>想一起做什么</strong></view><button class="sheet-close" bindtap="closeCreate">×</button></view>
+    <view class="create-form">
+      <text class="field-label">计划名称</text>
+      <input class="text-input" placeholder="比如：周末去看一次日出" value="{{createTitle}}" bindinput="onCreateTitle" />
+      <text class="field-label">类型</text>
+      <view class="type-chips">
+        <view wx:for="{{typeOptions}}" wx:key="key" wx:for-item="option" class="chip {{createType === option.key ? 'is-active' : ''}}" data-type="{{option.key}}" bindtap="setCreateType">{{option.label}}</view>
+      </view>
+      <text class="field-label">开始日期</text>
+      <picker mode="date" value="{{startDate || today}}" bindchange="onStartDate"><view class="text-input picker-input">{{startDate || '选一个出发的日子'}}</view></picker>
+      <text class="field-label">结束日期（可选）</text>
+      <picker mode="date" start="{{startDate || today}}" value="{{endDate}}" bindchange="onEndDate"><view class="text-input picker-input">{{endDate || '一天就够'}}</view></picker>
+      <view wx:if="{{createType === 'travel'}}" class="template-row" bindtap="toggleTemplate">
+        <view class="template-copy"><strong>用「新疆旅行」模板</strong><small>自带 8 天行程、物资清单和旅拍问卷</small></view>
+        <view class="template-check {{createUseTemplate ? 'is-on' : ''}}">{{createUseTemplate ? '✓' : ''}}</view>
+      </view>
+      <button class="primary-button" bindtap="confirmCreate">创建计划</button>
+    </view>
+  </view>
+</view>

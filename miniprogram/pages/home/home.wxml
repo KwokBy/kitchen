@@ -1,0 +1,71 @@
+<view class="page-shell home-page">
+  <view class="home-heading">
+    <view class="home-heading-copy">
+      <text class="eyebrow">{{dateText}}</text>
+      <text class="page-title">{{greeting}}，我们家</text>
+      <text class="page-subtitle">{{plan ? '日子在往前走，一件件来。' : '今天也要好好吃饭，好好生活。'}}</text>
+    </view>
+    <image class="home-pals" src="/assets/illustrations/kitchen-pals.png" mode="aspectFit" />
+  </view>
+
+  <view class="home-card meal paper-card" hover-class="card-press" bindtap="goKitchen">
+    <view class="card-copy">
+      <text class="card-title">今天吃什么</text>
+      <text class="card-sub">{{mealSub}}</text>
+    </view>
+    <view class="card-visual">
+      <view wx:if="{{todayDishes.length}}" class="meal-plates">
+        <view wx:for="{{todayDishes}}" wx:key="id" class="dish-unit">
+          <view class="dish-view dish-composite">
+            <image class="plate-layer" src="{{item.plateImage}}" mode="aspectFit" />
+            <image wx:if="{{item.image}}" class="food-layer" src="{{item.image}}" mode="aspectFit" />
+          </view>
+          <text class="dish-name">{{item.name}}</text>
+        </view>
+      </view>
+      <image wx:else class="card-illus" src="/assets/illustrations/menu-book.png" mode="aspectFit" />
+    </view>
+    <text class="card-arrow">›</text>
+  </view>
+
+  <view wx:if="{{plan}}" class="home-card plan paper-card" hover-class="card-press" bindtap="goPlan">
+    <image class="plan-cover" src="{{plan.cover}}" mode="aspectFill" />
+    <view class="card-copy">
+      <text class="card-title">{{plan.title}}</text>
+      <text class="card-sub">{{plan.dateText}} · {{plan.countdown}}</text>
+      <view class="plan-progress">
+        <view class="plan-progress-bar"><view class="plan-progress-fill" style="width: {{plan.percent}}%"></view></view>
+        <text class="plan-count">{{plan.done}}/{{plan.total}}</text>
+      </view>
+      <text class="plan-remaining">还有 {{plan.remaining}} 项待准备</text>
+    </view>
+    <text class="card-arrow">›</text>
+  </view>
+
+  <view class="home-card wish paper-card" hover-class="card-press" bindtap="goWishlist">
+    <view class="heart-stack">
+      <view class="heart-badge heart-me">♥</view>
+      <view class="heart-badge heart-partner">♥</view>
+    </view>
+    <view class="card-copy">
+      <text class="card-title">一起想做</text>
+      <text class="card-sub">{{wishSub}}</text>
+    </view>
+    <text class="card-arrow">›</text>
+  </view>
+
+  <view class="section-head home-feed-head">
+    <text>我们的动态</text>
+    <text>两个人的小事</text>
+  </view>
+  <view class="feed paper-card">
+    <view class="feed-row" wx:for="{{activities}}" wx:key="id">
+      <text class="feed-avatar {{item.actor}}">{{item.actor === 'partner' ? '她' : '我'}}</text>
+      <view class="feed-copy">
+        <strong>{{item.text}}</strong>
+        <small>{{item.timeText}}</small>
+      </view>
+    </view>
+    <view wx:if="{{!activities.length}}" class="feed-empty">还没有动态，去计划里做点小事吧。</view>
+  </view>
+</view>

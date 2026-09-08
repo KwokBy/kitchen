@@ -675,6 +675,8 @@ async fn create_notification(
     let target_role = match (body.kind.as_str(), membership.1.as_str()) {
         ("menu_ready", "member") => "owner",
         ("pick_reminder", "owner") => "member",
+        ("plan_reminder", "owner") => "member",
+        ("plan_reminder", "member") => "owner",
         ("menu_ready", _) => {
             return Err(ApiError::BadRequest(
                 "你就是做饭主力，无需通知自己".to_owned(),
@@ -721,6 +723,13 @@ async fn create_notification(
     {
         return Err(ApiError::BadRequest(
             "点菜通知需要日期和 1 到 20 道菜".to_owned(),
+        ));
+    }
+    if body.kind == "plan_reminder"
+        && (dish_names.len() != 1 || dish_names[0].chars().count() > 60)
+    {
+        return Err(ApiError::BadRequest(
+            "计划提醒需要 1 条不超过 60 字的提醒文案".to_owned(),
         ));
     }
     let notification_id = Uuid::new_v4();
@@ -809,6 +818,8 @@ async fn send_wechat_subscription(
             .map(|value| value.format("%m/%d").to_string())
             .unwrap_or_default();
         format!("{date}菜单：{}", dish_names.join("、"))
+    } else if kind == "plan_reminder" {
+        dish_names.first().cloned().unwrap_or_default()
     } else {
         "想和你一起选这几天吃什么".to_owned()
     };
@@ -816,7 +827,7 @@ async fn send_wechat_subscription(
     let body = serde_json::json!({
         "touser": recipient_openid,
         "template_id": state.wechat_subscribe_template_id,
-        "page": "pages/today/today",
+        "page": if kind == "plan_reminder" { "pages/plans/plans" } else { "pages/kitchen/kitchen" },
         "miniprogram_state": state.wechat_miniprogram_state,
         "lang": "zh_CN",
         "data": {

@@ -51,6 +51,14 @@
 .today-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12rpx; margin-top: 14rpx; }
 .today-actions button { width: 100%; min-width: 0; min-height: 72rpx; margin: 0; padding: 0 10rpx; font-size: 23rpx; }
 .today-actions button:only-child { grid-column: 1 / 3; }
+.today-dish-card.is-done { opacity: 0.92; }
+.today-dish-card.is-done text { color: #607263; }
+.today-dish-image.is-done { filter: grayscale(0.55) opacity(0.85); }
+.done-stamp { position: absolute; left: 50%; bottom: 6rpx; transform: translateX(-50%); padding: 3rpx 14rpx; border: 2rpx solid #617b6b; border-radius: 999rpx; color: #617b6b; background: rgba(251, 247, 235, 0.92); font-size: 17rpx; font-weight: 700; letter-spacing: 2rpx; }
+.today-dish-image { position: relative; }
+.done-note { color: #617b6b !important; }
+.done-undo { color: #d85d3f; }
+.done-banner { margin-top: 14rpx; padding: 18rpx 20rpx; border: 1rpx dashed rgba(97, 123, 107, 0.5); border-radius: 24rpx; color: #617b6b; font-size: 22rpx; text-align: center; background: rgba(97, 123, 107, 0.06); }
 .tomorrow-head { margin-top: 22rpx; }
 .tomorrow-board { position: relative; display: grid; grid-template-columns: 1fr 170rpx 1fr; align-items: center; min-height: 230rpx; padding: 20rpx; overflow: hidden; border-radius: 34rpx; background: repeating-linear-gradient(0deg, transparent 0 38rpx, rgba(68,96,65,.24) 38rpx 76rpx), repeating-linear-gradient(90deg, rgba(163,122,80,.22) 0 38rpx, rgba(245,239,215,.64) 38rpx 76rpx); }
 .tomorrow-board image { z-index: 2; width: 190rpx; height: 190rpx; margin-left: -10rpx; }

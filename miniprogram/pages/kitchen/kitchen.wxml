@@ -1,0 +1,22 @@
+<view class="kitchen-page">
+  <view class="kitchen-header">
+    <view class="kitchen-heading">
+      <text class="eyebrow">两个人的共同生活</text>
+      <text class="page-title">熹贵妃的小厨房</text>
+    </view>
+    <view class="kitchen-segments">
+      <view class="segment {{segment === 'today' ? 'is-active' : ''}}" data-segment="today" bindtap="selectSegment">今日</view>
+      <view class="segment {{segment === 'menu' ? 'is-active' : ''}}" data-segment="menu" bindtap="selectSegment">菜单</view>
+      <view class="segment {{segment === 'fridge' ? 'is-active' : ''}}" data-segment="fridge" bindtap="selectSegment">冰箱</view>
+    </view>
+  </view>
+  <view hidden="{{segment !== 'today'}}">
+    <today-panel id="today-panel" active="{{segment === 'today'}}" bind:segment="onSegment" />
+  </view>
+  <view hidden="{{segment !== 'menu'}}">
+    <menu-panel id="menu-panel" active="{{segment === 'menu'}}" bind:segment="onSegment" />
+  </view>
+  <view hidden="{{segment !== 'fridge'}}">
+    <fridge-panel active="{{segment === 'fridge'}}" bind:segment="onSegment" />
+  </view>
+</view>

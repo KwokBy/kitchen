@@ -1,0 +1,259 @@
+.plans-heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8rpx;
+  margin-bottom: 28rpx;
+}
+
+.plans-filters {
+  display: flex;
+  gap: 14rpx;
+  margin-bottom: 24rpx;
+}
+
+.filter-chip {
+  padding: 12rpx 28rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid var(--line);
+  background: var(--paper-light);
+  font-size: 26rpx;
+  color: var(--ink-soft);
+}
+
+.filter-chip.is-active {
+  background: #617b6b;
+  border-color: #617b6b;
+  color: #fbf7eb;
+  font-weight: 600;
+}
+
+.wishlist-entry {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  width: 100%;
+  padding: 24rpx 28rpx;
+  margin-bottom: 28rpx;
+  text-align: left;
+  line-height: inherit;
+  background: var(--paper-light);
+  border: 1rpx dashed #c8bfa4;
+  border-radius: 28rpx;
+}
+
+.wishlist-hearts {
+  display: flex;
+  gap: 2rpx;
+}
+
+.wishlist-hearts text {
+  color: var(--tomato);
+  font-size: 32rpx;
+}
+
+.wishlist-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.wishlist-copy strong {
+  font-size: 30rpx;
+  color: var(--ink);
+}
+
+.wishlist-copy small {
+  font-size: 22rpx;
+  color: var(--ink-soft);
+}
+
+.wishlist-arrow {
+  color: var(--sage);
+  font-size: 36rpx;
+}
+
+.plan-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 28rpx;
+}
+
+.plan-card {
+  overflow: hidden;
+  padding: 0;
+  background: var(--paper-light);
+}
+
+.plan-card-cover {
+  position: relative;
+  height: 240rpx;
+}
+
+.plan-card-cover image {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.plan-type-chip {
+  position: absolute;
+  top: 20rpx;
+  left: 20rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  color: #fbf7eb;
+  background: rgba(36, 59, 46, 0.72);
+}
+
+.plan-draft-tag {
+  position: absolute;
+  top: 20rpx;
+  right: 20rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 999rpx;
+  font-size: 22rpx;
+  color: #fbf7eb;
+  background: rgba(216, 93, 63, 0.85);
+}
+
+.plan-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  padding: 24rpx 28rpx 28rpx;
+}
+
+.plan-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.plan-card-head strong {
+  font-size: 32rpx;
+  color: var(--ink);
+}
+
+.plan-status {
+  font-size: 22rpx;
+  padding: 4rpx 16rpx;
+  border-radius: 999rpx;
+  background: rgba(97, 123, 107, 0.14);
+  color: #4f6a5c;
+}
+
+.plan-status.draft {
+  background: rgba(216, 93, 63, 0.12);
+  color: var(--tomato);
+}
+
+.plan-status.done {
+  background: rgba(135, 147, 135, 0.16);
+  color: var(--ink-soft);
+}
+
+.plan-card-body small {
+  font-size: 22rpx;
+  color: var(--ink-soft);
+}
+
+.plan-card-progress {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+
+.plan-progress-bar {
+  flex: 1;
+  height: 12rpx;
+  border-radius: 999rpx;
+  background: var(--paper);
+  border: 1rpx solid var(--line);
+  overflow: hidden;
+}
+
+.plan-progress-fill {
+  height: 100%;
+  background: #617b6b;
+  border-radius: 999rpx;
+}
+
+.plan-card-progress text {
+  font-size: 22rpx;
+  color: var(--ink-soft);
+}
+
+.plan-empty {
+  padding: 40rpx;
+  text-align: center;
+  color: var(--ink-soft);
+  font-size: 26rpx;
+}
+
+.create-plan {
+  margin-top: 36rpx;
+}
+
+.create-sheet .create-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12rpx;
+  max-height: 60vh;
+  overflow-y: auto;
+}
+
+.type-chips {
+  display: flex;
+  gap: 14rpx;
+  flex-wrap: wrap;
+}
+
+.template-row {
+  display: flex;
+  align-items: center;
+  gap: 20rpx;
+  padding: 22rpx;
+  margin-top: 8rpx;
+  border: 1rpx solid var(--line);
+  border-radius: 20rpx;
+  background: var(--paper);
+}
+
+.template-copy {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4rpx;
+}
+
+.template-copy strong {
+  font-size: 26rpx;
+  color: var(--ink);
+}
+
+.template-copy small {
+  font-size: 20rpx;
+  color: var(--ink-soft);
+}
+
+.template-check {
+  width: 44rpx;
+  height: 44rpx;
+  border-radius: 12rpx;
+  border: 2rpx solid var(--line);
+  color: #fbf7eb;
+  text-align: center;
+  line-height: 40rpx;
+  font-size: 26rpx;
+}
+
+.template-check.is-on {
+  background: #617b6b;
+  border-color: #617b6b;
+}
+
+.picker-input {
+  color: var(--ink);
+}

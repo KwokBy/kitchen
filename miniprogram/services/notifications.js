@@ -22,6 +22,10 @@ async function remindPicker() {
   if (!available()) return null;
   return request('/v1/notifications', { method: 'POST', data: { kind: 'pick_reminder' } });
 }
+async function planReminder(text) {
+  if (!available()) return null;
+  return request('/v1/notifications', { method: 'POST', data: { kind: 'plan_reminder', dishNames: [text] } });
+}
 
 async function markAllRead() {
   if (!available()) return;
@@ -36,4 +40,4 @@ function subscribeWechat() {
   }));
 }
 
-module.exports = { list, sendMenuReady, remindPicker, markAllRead, subscribeWechat };
+module.exports = { list, sendMenuReady, remindPicker, planReminder, markAllRead, subscribeWechat };

@@ -19,4 +19,20 @@ function removePlanDate(dish, date) {
   delete dish.planDate;
 }
 
-module.exports = { planDatesOf, isPlannedOn, addPlanDate, removePlanDate };
+function doneDatesOf(dish) {
+  return [...new Set((Array.isArray(dish && dish.doneDates) ? dish.doneDates : []).filter(Boolean))].sort();
+}
+
+function isDoneOn(dish, date) {
+  return doneDatesOf(dish).includes(date);
+}
+
+function markDishDone(dish, date) {
+  dish.doneDates = [...new Set([...doneDatesOf(dish), date].filter(Boolean))].sort();
+}
+
+function unmarkDishDone(dish, date) {
+  dish.doneDates = doneDatesOf(dish).filter(item => item !== date);
+}
+
+module.exports = { planDatesOf, isPlannedOn, addPlanDate, removePlanDate, doneDatesOf, isDoneOn, markDishDone, unmarkDishDone };

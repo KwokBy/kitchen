@@ -155,7 +155,7 @@ Page({
   },
   onShareAppMessage() {
     const kitchen = this.data.state.kitchen;
-    if (!kitchen || kitchen.memberCount >= 2) return { title: '来看看「熹贵妃的小厨房」', path: '/pages/today/today' };
+    if (!kitchen || kitchen.memberCount >= 2) return { title: '来看看「熹贵妃的小厨房」', path: '/pages/home/home' };
     return { title: `${this.data.state.profile.meName}邀请你加入「${kitchen.name}」`, path: `/pages/profile/profile?invite=${kitchen.inviteCode}` };
   }
 });

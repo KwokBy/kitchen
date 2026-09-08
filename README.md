@@ -20,6 +20,13 @@ docker-compose.yml
 
 没有使用微信云开发或云托管。正式环境由你的服务器提供 API 和 PostgreSQL。
 
+## 开发与测试
+```bash
+npm install          # 安装 jest 与 miniprogram-automator
+npm run test:unit    # 单元测试：工具函数 / services / 计划模板（35 例）
+npm run test:e2e     # E2E：驱动微信开发者工具验证主要页面（8 例）
+```
+E2E 依赖本机微信开发者工具已登录并开启服务端口（CLI 可用）。
 ## 先看小程序 UI
 
 1. 安装微信开发者工具。

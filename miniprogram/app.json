@@ -1,8 +1,10 @@
 {
   "pages": [
-    "pages/today/today",
-    "pages/menu/menu",
-    "pages/fridge/fridge",
+    "pages/home/home",
+    "pages/kitchen/kitchen",
+    "pages/plans/plans",
+    "pages/plan-detail/plan-detail",
+    "pages/wishlist/wishlist",
     "pages/profile/profile",
     "pages/dish-edit/dish-edit"
   ],
@@ -20,9 +22,9 @@
     "backgroundColor": "#FBF7EB",
     "borderStyle": "white",
     "list": [
-      { "pagePath": "pages/today/today", "text": "今天", "iconPath": "assets/tabbar/today.png", "selectedIconPath": "assets/tabbar/today-active.png" },
-      { "pagePath": "pages/fridge/fridge", "text": "冰箱", "iconPath": "assets/tabbar/fridge.png", "selectedIconPath": "assets/tabbar/fridge-active.png" },
-      { "pagePath": "pages/menu/menu", "text": "菜单", "iconPath": "assets/tabbar/menu.png", "selectedIconPath": "assets/tabbar/menu-active.png" },
+      { "pagePath": "pages/home/home", "text": "首页", "iconPath": "assets/tabbar/home.png", "selectedIconPath": "assets/tabbar/home-active.png" },
+      { "pagePath": "pages/kitchen/kitchen", "text": "厨房", "iconPath": "assets/tabbar/kitchen.png", "selectedIconPath": "assets/tabbar/kitchen-active.png" },
+      { "pagePath": "pages/plans/plans", "text": "计划", "iconPath": "assets/tabbar/plans.png", "selectedIconPath": "assets/tabbar/plans-active.png" },
       { "pagePath": "pages/profile/profile", "text": "我的", "iconPath": "assets/tabbar/profile.png", "selectedIconPath": "assets/tabbar/profile-active.png" }
     ]
   },

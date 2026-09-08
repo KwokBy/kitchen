@@ -1,0 +1,97 @@
+<view class="page-shell wishlist-page">
+  <view class="wishlist-heading">
+    <text class="eyebrow">SHARED WISHLIST</text>
+    <text class="page-title">一起想做</text>
+    <text class="page-subtitle">随手记下想一起完成的事，攒够了就变成计划。</text>
+  </view>
+
+  <view class="wishlist-tabs">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="key"
+      class="filter-chip {{filter === item.key ? 'is-active' : ''}}"
+      data-key="{{item.key}}"
+      bindtap="setFilter"
+    >{{item.label}}</view>
+  </view>
+
+  <view wx:if="{{wishes.length}}" class="wish-list">
+    <view wx:for="{{wishes}}" wx:key="id" class="wish-card paper-card">
+      <image class="wish-cover" src="{{item.cover}}" mode="aspectFill" />
+      <view class="wish-body">
+        <view class="wish-title-row">
+          <text class="wish-title">{{item.title}}</text>
+          <text class="wish-remove" data-id="{{item.id}}" catchtap="removeWish">×</text>
+        </view>
+        <view class="wish-meta">
+          <text class="wish-category">{{item.category}}</text>
+          <text wx:if="{{item.date}}" class="wish-date">{{item.date}}</text>
+        </view>
+        <text wx:if="{{item.note}}" class="wish-note">{{item.note}}</text>
+        <view class="wish-hearts">
+          <view class="heart-chip {{item.likedByMe ? 'is-on' : ''}}" data-id="{{item.id}}" catchtap="likeAsMe">我❤</view>
+          <view class="heart-chip {{item.likedByPartner ? 'is-partner' : ''}}" data-id="{{item.id}}" catchtap="likeAsPartner">她❤</view>
+        </view>
+        <view class="wish-footer">
+          <button
+            class="wish-plan-button {{item.hasPlan ? 'is-done' : ''}}"
+            data-id="{{item.id}}"
+            bindtap="convertToPlan"
+          >{{item.hasPlan ? '查看计划' : '变成计划'}}</button>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view wx:else class="wish-empty paper-card">
+    <text class="wish-empty-icon">♡</text>
+    <text class="wish-empty-title">这个清单还空着</text>
+    <text class="wish-empty-sub">把想一起做的事记下来，慢慢攒。</text>
+  </view>
+
+  <button class="add-wish-button" bindtap="openAdd">＋ 记一个愿望</button>
+</view>
+
+<view wx:if="{{showAdd}}" class="sheet-overlay" catchtap="closeAdd">
+  <view class="bottom-sheet add-sheet" catchtap="noop">
+    <view class="sheet-head">
+      <view>
+        <text>NEW WISH</text>
+        <strong>记一个愿望</strong>
+      </view>
+      <button class="sheet-close" bindtap="closeAdd">×</button>
+    </view>
+
+    <label class="field-label">想做什么</label>
+    <input class="text-input" placeholder="比如：一起去看极光" value="{{addTitle}}" bindinput="addTitleInput" />
+
+    <label class="field-label">分类</label>
+    <view class="chip-row">
+      <view
+        wx:for="{{categories}}"
+        wx:key="*this"
+        class="chip {{addCategory === item ? 'is-active' : ''}}"
+        data-category="{{item}}"
+        bindtap="setCategory"
+      >{{item}}</view>
+    </view>
+
+    <label class="field-label">封面</label>
+    <view class="cover-grid">
+      <image
+        wx:for="{{covers}}"
+        wx:key="*this"
+        class="cover-option {{addCover === item ? 'is-active' : ''}}"
+        src="{{item}}"
+        mode="aspectFill"
+        data-cover="{{item}}"
+        bindtap="setCover"
+      />
+    </view>
+
+    <label class="field-label">备注</label>
+    <textarea class="text-area" placeholder="地点、季节、想对她说的话都可以" value="{{addNote}}" bindinput="addNoteInput" />
+
+    <button class="primary-button save-wish-button" bindtap="saveWish">保存愿望</button>
+  </view>
+</view>
