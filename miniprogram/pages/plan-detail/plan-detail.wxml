@@ -23,6 +23,7 @@
       <small>{{plan.dateText}}{{plan.status !== 'draft' ? ' · ' + plan.countdown : ''}}</small>
       <view class="plan-card-progress"><view class="plan-progress-bar"><view class="plan-progress-fill" style="width: {{progress.percent}}%"></view></view><text>{{progress.done}}/{{progress.total}}</text></view>
       <small class="detail-remaining">还有 {{progress.remaining}} 项待准备</small>
+      <text wx:if="{{plan.note}}" class="plan-note">{{plan.note}}</text>
     </view>
 
     <view class="module-grid">
@@ -35,6 +36,8 @@
     <view class="detail-actions">
       <button class="soft-button" bindtap="remindPartner">提醒搭档（还有 {{progress.remaining}} 项）</button>
       <button class="soft-button" bindtap="togglePlanStatus">{{plan.status === 'done' ? '重新打开' : '标记完成'}}</button>
+      <button class="soft-button" data-kind="plan" bindtap="editEntry">编辑计划</button>
+      <button class="soft-button danger-action" bindtap="removePlan">删除计划</button>
     </view>
   </block>
 
@@ -91,7 +94,12 @@
       <view class="itinerary-row" wx:for="{{plan.itinerary}}" wx:key="day">
         <view class="itinerary-day"><text>D{{item.day}}</text><small>{{item.date}}</small></view>
         <view class="itinerary-copy"><strong>{{item.city}}</strong><text>{{item.title}}</text><small wx:if="{{item.stay}}">住：{{item.stay}}</small></view>
+        <view class="entry-tools">
+          <button class="row-edit" data-kind="itinerary" data-id="{{item.id || item.day}}" bindtap="editEntry" aria-label="编辑行程">✎</button>
+          <button class="row-delete" data-kind="itinerary" data-id="{{item.id || item.day}}" bindtap="removeEntry" aria-label="删除行程">×</button>
+        </view>
       </view>
+      <button class="soft-button" data-kind="itinerary" bindtap="editEntry">＋ 添加行程</button>
     </scroll-view>
   </view>
 </view>
@@ -106,6 +114,8 @@
           <view class="check-mark {{item.packed ? 'is-done' : ''}}">{{item.packed ? '✓' : ''}}</view>
           <view class="check-copy"><strong class="{{item.packed ? 'is-done' : ''}}">{{item.name}}</strong><small>{{item.ownerLabel}}{{item.quantity ? ' · ' + item.quantity : ''}}{{item.note ? ' · ' + item.note : ''}}</small></view>
           <text wx:if="{{item.needBuy}}" class="need-buy">要买</text>
+          <button class="row-edit" data-kind="checklist" data-id="{{item.id}}" catchtap="editEntry" aria-label="编辑物资">✎</button>
+          <button class="row-delete" data-id="{{item.id}}" catchtap="removeChecklistItem" aria-label="删除物资">×</button>
         </view>
       </view>
       <view class="add-row">
@@ -125,8 +135,19 @@
     <view class="sheet-head"><view><text>预订</text><strong>{{plan.bookings.length}} 笔预订</strong></view><button class="sheet-close" bindtap="closeSheet">×</button></view>
     <scroll-view scroll-y class="sheet-scroll">
       <view class="booking-row flat" wx:for="{{plan.bookings}}" wx:key="id" data-id="{{item.id}}" bindtap="toggleBooking">
-        <view class="booking-copy"><text class="booking-type">{{item.typeLabel}}</text><strong>{{item.title}}</strong><small>{{item.subtitle}}</small><small wx:if="{{item.note}}">{{item.note}}</small></view>
-        <view class="booking-side"><text class="booking-status {{item.status}}">{{item.statusLabel}}</text><text class="booking-amount">¥{{item.amount}}</text></view>
+        <view class="booking-copy"><text class="booking-type">{{item.typeLabel}}{{item.date ? ' · ' + item.date : ''}}</text><strong>{{item.title}}</strong><small>{{item.subtitle}}</small><small wx:if="{{item.note}}">{{item.note}}</small></view>
+        <view class="booking-side"><text class="booking-status {{item.status}}">{{item.statusLabel}}</text><text wx:if="{{item.amount}}" class="booking-amount">¥{{item.amount}}</text></view>
+        <button class="row-edit" data-kind="bookings" data-id="{{item.id}}" catchtap="editEntry" aria-label="编辑预订">✎</button>
+        <button class="row-delete" data-id="{{item.id}}" catchtap="removeBooking" aria-label="删除预订">×</button>
+      </view>
+      <view wx:if="{{!plan.bookings.length}}" class="day-empty">还没有预订，往下加一笔。</view>
+      <view class="add-row">
+        <input class="text-input" placeholder="预订名称，比如：乌市第一晚酒店" value="{{bookingTitle}}" bindinput="bookingTitleInput" />
+        <view class="add-row-inline">
+          <picker mode="date" value="{{bookingDate}}" bindchange="onBookingDate"><view class="text-input picker-input">{{bookingDate || '哪一天（可选）'}}</view></picker>
+          <input class="text-input amount" type="digit" placeholder="金额（可选）" value="{{bookingAmount}}" bindinput="bookingAmountInput" />
+        </view>
+        <button class="soft-button" bindtap="addBooking">＋ 添加预订</button>
       </view>
       <view class="sheet-hint">点一下可以在 待支付 / 已确认 之间切换</view>
     </scroll-view>
@@ -139,7 +160,19 @@
     <scroll-view scroll-y class="sheet-scroll">
       <view wx:for="{{plan.todos}}" wx:key="id" class="check-row" data-id="{{item.id}}" data-title="{{item.title}}" bindtap="toggleTodo">
         <view class="check-mark {{item.done ? 'is-done' : ''}}">{{item.done ? '✓' : ''}}</view>
-        <view class="check-copy"><strong class="{{item.done ? 'is-done' : ''}}">{{item.title}}</strong><small>{{item.owner === 'me' ? '我' : '她'}} · {{item.dueDate}}前</small></view>
+        <view class="check-copy"><strong class="{{item.done ? 'is-done' : ''}}">{{item.title}}</strong><small>{{item.owner === 'me' ? '我' : '她'}} · {{item.dueDate || '不限期'}}</small></view>
+        <button class="row-edit" data-kind="todos" data-id="{{item.id}}" catchtap="editEntry" aria-label="编辑待办">✎</button>
+        <button class="row-delete" data-id="{{item.id}}" catchtap="removeTodo" aria-label="删除待办">×</button>
+      </view>
+      <view wx:if="{{!plan.todos.length}}" class="day-empty">还没有待办，往下加一条。</view>
+      <view class="add-row">
+        <input class="text-input" placeholder="待办，比如：订 9/29 的住宿" value="{{todoTitle}}" bindinput="todoTitleInput" />
+        <view class="owner-chips">
+          <view class="chip {{todoOwner === 'me' ? 'is-active' : ''}}" data-owner="me" bindtap="setTodoOwner">我来</view>
+          <view class="chip {{todoOwner === 'partner' ? 'is-active' : ''}}" data-owner="partner" bindtap="setTodoOwner">她来</view>
+        </view>
+        <picker mode="date" value="{{todoDueDate}}" bindchange="onTodoDueDate"><view class="text-input picker-input">{{todoDueDate || '截止日期（可选）'}}</view></picker>
+        <button class="soft-button" bindtap="addTodo">＋ 添加待办</button>
       </view>
     </scroll-view>
   </view>
@@ -147,18 +180,26 @@
 
 <view wx:if="{{activeSheet === 'forms'}}" class="sheet-overlay" bindtap="closeSheet">
   <view class="bottom-sheet" catchtap="noop">
-    <view class="sheet-head"><view><text>问卷</text><strong>把答案填好交给摄影师</strong></view><button class="sheet-close" bindtap="closeSheet">×</button></view>
+    <view class="sheet-head"><view><text>问卷</text><strong>{{plan.forms.length}} 份问卷</strong></view><button class="sheet-close" bindtap="closeSheet">×</button></view>
     <scroll-view scroll-y class="sheet-scroll">
       <view class="form-block" wx:for="{{plan.forms}}" wx:for-item="form" wx:key="id">
-        <view class="form-head"><strong>{{form.title}}</strong><small>{{form.updatedAt}}</small></view>
+        <view class="form-head"><strong>{{form.title}}</strong><small>{{form.updatedAt}}</small>
+          <button class="row-edit" data-kind="forms" data-id="{{form.id}}" bindtap="editEntry" aria-label="编辑问卷">✎</button>
+          <button class="row-delete" data-kind="forms" data-id="{{form.id}}" bindtap="removeEntry" aria-label="删除问卷">×</button>
+        </view>
         <view class="form-question" wx:for="{{form.questions}}" wx:for-item="question" wx:key="id">
-          <text>{{question.label}}</text>
+          <view class="question-heading"><text>{{question.label}}</text>
+            <button class="row-edit" data-kind="questions" data-form="{{form.id}}" data-id="{{question.id}}" bindtap="editEntry" aria-label="编辑问题">✎</button>
+            <button class="row-delete" data-kind="questions" data-form="{{form.id}}" data-id="{{question.id}}" bindtap="removeEntry" aria-label="删除问题">×</button>
+          </view>
           <input wx:if="{{question.type === 'text'}}" class="text-input" value="{{question.answer}}" placeholder="写点什么" data-form="{{form.id}}" data-question="{{question.id}}" bindblur="saveAnswer" />
           <view wx:else class="owner-chips">
             <view wx:for="{{question.options}}" wx:for-item="option" wx:key="*this" class="chip {{question.answer === option ? 'is-active' : ''}}" data-form="{{form.id}}" data-question="{{question.id}}" data-option="{{option}}" bindtap="chooseAnswer">{{option}}</view>
           </view>
         </view>
+        <button class="soft-button" data-kind="questions" data-form="{{form.id}}" bindtap="editEntry">＋ 添加问题</button>
       </view>
+      <button class="soft-button" data-kind="forms" bindtap="editEntry">＋ 添加问卷</button>
     </scroll-view>
   </view>
 </view>
@@ -171,6 +212,8 @@
         <view class="check-mark {{item.paid ? 'is-done' : ''}}">{{item.paid ? '✓' : ''}}</view>
         <view class="check-copy"><strong class="{{item.paid ? 'is-done' : ''}}">{{item.name}}</strong></view>
         <text class="booking-amount">¥{{item.amount}}</text>
+        <button class="row-edit" data-kind="budget" data-id="{{item.id}}" catchtap="editEntry" aria-label="编辑预算">✎</button>
+        <button class="row-delete" data-id="{{item.id}}" catchtap="removeBudgetEntry" aria-label="删除预算">×</button>
       </view>
       <view class="add-row">
         <input class="text-input" placeholder="名目，比如 手信" value="{{budgetName}}" bindinput="budgetNameInput" />

@@ -1,4 +1,5 @@
 const { consumeInventory } = require('../utils/ingredients');
+const { formatDate } = require('../utils/date');
 const { isDoneOn, markDishDone, unmarkDishDone, addPlanDate, removePlanDate } = require('../utils/schedule');
 
 // 记录一顿饭：写历史、扣冰箱、当天标记「已做好」。
@@ -9,7 +10,7 @@ function completeMeal(state, dishes, date) {
   const result = consumeInventory(state.inventory, dishes, { usableOn: date });
   state.inventory = result.inventory;
   dishes.forEach(dish => {
-    state.history.unshift({ id: `h-${Date.now()}-${dish.id}`, dishId: dish.id, at: now });
+    state.history.unshift({ id: `h-${Date.now()}-${dish.id}`, dishId: dish.id, date, at: now });
     const storedDish = state.dishes.find(item => item.id === dish.id);
     if (!storedDish) return;
     markDishDone(storedDish, date);
@@ -26,7 +27,10 @@ function undoMeal(state, dishIds, date) {
     if (!storedDish || !isDoneOn(storedDish, date)) return;
     unmarkDishDone(storedDish, date);
     addPlanDate(storedDish, date);
-    state.history = state.history.filter(item => !(item.dishId === id && typeof item.at === 'string' && item.at.slice(0, 10) === date));
+    state.history = state.history.filter(item => {
+      const mealDate = item.date || (item.at ? formatDate(new Date(item.at)) : '');
+      return item.dishId !== id || mealDate !== date;
+    });
   });
   return state;
 }

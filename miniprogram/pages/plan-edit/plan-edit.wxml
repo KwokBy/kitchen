@@ -1,0 +1,21 @@
+<view class="page-shell editor-page">
+  <text class="editor-title">{{title}}</text>
+  <view wx:for="{{fields}}" wx:key="key" class="editor-field">
+    <label class="field-label">{{item.label}}{{item.required ? ' *' : ''}}</label>
+    <view wx:if="{{item.kind === 'choice'}}" class="chip-row">
+      <button wx:for="{{item.options}}" wx:for-item="option" wx:key="value" class="chip {{item.value === option.value ? 'is-active' : ''}}" data-key="{{item.key}}" data-value="{{option.value}}" bindtap="chooseOption">{{option.label}}</button>
+    </view>
+    <switch wx:elif="{{item.kind === 'boolean'}}" checked="{{item.value}}" data-key="{{item.key}}" bindchange="fieldInput" color="#78907c" />
+    <view wx:elif="{{item.kind === 'date'}}" class="editor-date">
+      <picker mode="date" value="{{item.value}}" data-key="{{item.key}}" bindchange="fieldInput"><view class="text-input">{{item.value || '未设置'}}</view></picker>
+      <button wx:if="{{!item.required && item.value}}" class="date-clear" data-key="{{item.key}}" bindtap="clearDate" aria-label="清除日期">×</button>
+    </view>
+    <textarea wx:elif="{{item.kind === 'textarea' || item.kind === 'lines'}}" class="text-area" maxlength="-1" value="{{item.value}}" data-key="{{item.key}}" bindinput="fieldInput" auto-height />
+    <input wx:else class="text-input" type="{{item.kind === 'number' ? 'digit' : 'text'}}" maxlength="-1" value="{{item.value}}" data-key="{{item.key}}" bindinput="fieldInput" />
+  </view>
+  <text wx:if="{{error}}" class="editor-error">{{error}}</text>
+  <view class="editor-actions">
+    <button class="soft-button" bindtap="cancel">取消</button>
+    <button class="primary-button" disabled="{{!ready}}" bindtap="save">保存</button>
+  </view>
+</view>

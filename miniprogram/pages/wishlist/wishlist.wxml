@@ -21,6 +21,7 @@
       <view class="wish-body">
         <view class="wish-title-row">
           <text class="wish-title">{{item.title}}</text>
+          <button class="wish-edit" data-id="{{item.id}}" catchtap="editWish" aria-label="编辑愿望">✎</button>
           <text class="wish-remove" data-id="{{item.id}}" catchtap="removeWish">×</text>
         </view>
         <view class="wish-meta">
@@ -56,8 +57,8 @@
   <view class="bottom-sheet add-sheet" catchtap="noop">
     <view class="sheet-head">
       <view>
-        <text>NEW WISH</text>
-        <strong>记一个愿望</strong>
+        <text>{{editId ? 'EDIT WISH' : 'NEW WISH'}}</text>
+        <strong>{{editId ? '编辑愿望' : '记一个愿望'}}</strong>
       </view>
       <button class="sheet-close" bindtap="closeAdd">×</button>
     </view>

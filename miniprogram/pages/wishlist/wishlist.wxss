@@ -7,6 +7,7 @@
 
 .wishlist-tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 14rpx;
   margin-bottom: 26rpx;
 }
@@ -49,11 +50,15 @@
 
 .wish-title {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 30rpx;
   font-weight: 600;
   color: var(--ink);
   line-height: 1.35;
 }
+
+.wish-edit { flex: 0 0 44rpx; width: 44rpx; height: 44rpx; padding: 0; margin: 0; font-size: 28rpx; line-height: 44rpx; color: var(--ink); background: transparent; }
 
 .wish-remove {
   flex: 0 0 auto;

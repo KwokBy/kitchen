@@ -16,6 +16,7 @@
   <scroll-view scroll-x class="week-strip">
     <view class="day-card" wx:for="{{weekDays}}" wx:key="value" data-date="{{item.value}}" bindtap="openDay"><text>{{item.label}} · {{item.dateText}}</text><view wx:if="{{item.dishes.length}}" class="day-dish-image dish-composite"><image class="plate-layer" src="{{item.dishes[0].plateImage}}" mode="aspectFit" /><image class="food-layer" src="{{item.dishes[0].image}}" mode="aspectFit" /></view><view wx:else class="day-plus">＋</view><small>{{item.dishes.length ? item.dishes[0].name : '还没安排'}}</small><em wx:if="{{item.dishes.length > 1}}">另有 {{item.dishes.length - 1}} 道</em></view>
   </scroll-view>
+  <button class="all-days-entry" bindtap="openAllDays">全部日期 · 做过的饭 →</button>
   <button class="basket-entry" bindtap="openBasket"><view><strong>{{plannedCount ? '已安排 ' + plannedCount + ' 道菜' : '先安排菜单，再准备食材'}}</strong><small>{{plannedCount ? '去菜篮子对照冰箱库存' : '菜篮会自动汇总用料'}}</small></view><text>›</text></button>
 </view>
 
@@ -60,8 +61,30 @@
 <view wx:if="{{showDay}}" class="sheet-overlay" bindtap="closeSheets">
   <view class="bottom-sheet day-sheet" catchtap="noop">
     <view class="sheet-head"><view><text>当天菜单</text><strong>{{activeDay.label}}吃什么</strong></view><button class="sheet-close" bindtap="closeSheets">×</button></view>
+    <view wx:for="{{activeDay.doneDishes}}" wx:key="id" class="day-dish-row is-done">
+      <view class="day-row-image dish-composite"><image class="plate-layer" src="{{item.plateImage}}" mode="aspectFit" /><image class="food-layer" src="{{item.image}}" mode="aspectFit" /></view>
+      <view><strong>{{item.name}}</strong><small>这顿饭已经记录过啦</small></view>
+      <text class="day-done-pill">已做好</text>
+    </view>
     <view wx:for="{{activeDay.dishes}}" wx:key="id" class="day-dish-row"><view class="day-row-image dish-composite"><image class="plate-layer" src="{{item.plateImage}}" mode="aspectFit" /><image class="food-layer" src="{{item.image}}" mode="aspectFit" /></view><view><strong>{{item.name}}</strong><small>{{item.wishText}}</small></view><button data-id="{{item.id}}" bindtap="editDayDish">编辑</button><button class="unschedule" data-id="{{item.id}}" bindtap="unscheduleDish">移出当天</button></view>
-    <view wx:if="{{!activeDay.dishes.length}}" class="picker-empty">这天还没有安排菜</view>
+    <view wx:if="{{!activeDay.dishes.length && !activeDay.doneDishes.length}}" class="picker-empty">这天还没有安排菜</view>
     <button class="soft-button day-add" bindtap="addDishToDay">＋ 再安排一道菜</button>
+  </view>
+</view>
+
+<view wx:if="{{showAllDays}}" class="sheet-overlay" bindtap="closeSheets">
+  <view class="bottom-sheet all-days-sheet" catchtap="noop">
+    <view class="sheet-head"><view><text>全部日期</text><strong>这几天的饭，还有做过的饭</strong></view><button class="sheet-close" bindtap="closeSheets">×</button></view>
+    <scroll-view scroll-y class="sheet-scroll">
+      <view wx:for="{{allDays}}" wx:key="date" class="all-day-block" data-date="{{item.date}}" bindtap="openDay">
+        <view class="all-day-head"><strong>{{item.dateText}}</strong><text>{{item.relative}} · {{item.dishes.length}} 道菜</text></view>
+        <view wx:for="{{item.dishes}}" wx:for-item="dish" wx:key="id" class="all-day-dish">
+          <view class="day-row-image dish-composite"><image class="plate-layer" src="{{dish.plateImage}}" mode="aspectFit" /><image class="food-layer" src="{{dish.image}}" mode="aspectFit" /></view>
+          <view><strong>{{dish.name}}</strong><small>{{dish.wishText}}</small></view>
+          <text class="all-day-tag {{dish.tag === '已做好' ? 'is-done' : dish.tag === '没做' ? 'is-missed' : 'is-planned'}}">{{dish.tag}}</text>
+        </view>
+      </view>
+      <view wx:if="{{!allDays.length}}" class="picker-empty">还没有任何安排，先去上面挑几天想吃的。</view>
+    </scroll-view>
   </view>
 </view>

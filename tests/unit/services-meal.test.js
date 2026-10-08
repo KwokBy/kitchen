@@ -58,6 +58,7 @@ describe('services/meal 完成一顿饭', () => {
 
     expect(saved.history).toHaveLength(1);
     expect(saved.history[0].dishId).toBe('dish-tomato');
+    expect(saved.history[0].date).toBe(TODAY);
     const eggs = saved.inventory.find(item => item.name === '鸡蛋');
     // 5个 - 2个(鸡蛋 2个) = 3个
     expect(eggs.quantity).toBe('3个');
@@ -98,6 +99,18 @@ describe('services/meal 完成一顿饭', () => {
     expect(saved.history).toHaveLength(0);
     // 冰箱扣减不退回
     expect(saved.inventory.find(item => item.name === '鸡蛋').quantity).toBe(eggsAfterConsume);
+  });
+
+  test('撤销兼容旧历史的本地日期，不误删其他日期记录', () => {
+    const state = store.loadState();
+    state.dishes[0].doneDates = [TODAY];
+    state.history = [
+      { dishId: 'dish-tomato', at: new Date(2026, 8, 8, 0, 30).toISOString() },
+      { dishId: 'dish-tomato', date: '2026-09-07', at: new Date().toISOString() }
+    ];
+    meal.undoMeal(state, ['dish-tomato'], TODAY);
+    expect(state.history).toHaveLength(1);
+    expect(state.history[0].date).toBe('2026-09-07');
   });
 
   test('undoMeal 对未完成或未知菜是安全的 no-op', () => {

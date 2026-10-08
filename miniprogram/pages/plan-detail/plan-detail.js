@@ -1,5 +1,6 @@
 const { loadState } = require('../../services/store');
 const plansService = require('../../services/plans');
+const editing = require('../../services/plan-editing');
 const notificationsService = require('../../services/notifications');
 
 function ownerName(state, owner) {
@@ -27,6 +28,12 @@ Page({
     newItemCategory: '其他',
     budgetName: '',
     budgetAmount: '',
+    bookingTitle: '',
+    bookingDate: '',
+    bookingAmount: '',
+    todoTitle: '',
+    todoOwner: 'me',
+    todoDueDate: '',
     ownerLabels: { me: '我', partner: '她' }
   },
   onLoad(options) {
@@ -51,12 +58,15 @@ Page({
       { key: 'checklist', label: '物资', value: (plan.checklist || []).length ? `${(plan.checklist || []).filter(item => item.packed).length}/${plan.checklist.length} 项` : '—' },
       { key: 'bookings', label: '预订', value: (plan.bookings || []).length ? `${plan.bookings.length} 笔` : '—' },
       { key: 'todos', label: '待办', value: (plan.todos || []).length ? `${(plan.todos || []).filter(item => item.done).length}/${plan.todos.length} 项` : '—' },
-      { key: 'forms', label: plan.type === 'travel' ? '旅拍问卷' : '问卷', value: (plan.forms || []).length ? `${(plan.forms || []).filter(form => form.questions.every(question => !!question.answer)).length}/${plan.forms.length} 份` : '—' },
+      { key: 'forms', label: '问卷', value: (plan.forms || []).length ? `${(plan.forms || []).filter(form => form.questions.length && form.questions.every(question => !!question.answer)).length}/${plan.forms.length} 份` : '—' },
       { key: 'budget', label: '预算', value: plan.budget && plan.budget.total ? `¥${plan.budget.total.toLocaleString()}` : '—' }
     ];
     const grouped = this.groupChecklist(plan);
     const dayStrip = (plan.itinerary || []).map((day, index) => ({ index, day: day.day, date: day.date, city: day.city, dateText: day.date ? day.date.slice(5).replace('-', '/') : '' }));
+    const dayIndex = Math.min(this.data.dayIndex, Math.max(0, dayStrip.length - 1));
     this.setData({
+      dayIndex,
+      segment: dayStrip.length ? this.data.segment : 'overview',
       plan: {
         ...plan,
         dateText: plansService.dateRangeText(plan),
@@ -68,8 +78,8 @@ Page({
       hasItinerary: !!(plan.itinerary && plan.itinerary.length),
       groupedChecklist: grouped,
       dayStrip,
-      activeDay: dayStrip[this.data.dayIndex] || dayStrip[0] || null,
-      dayBookings: this.bookingsForDay(plan, dayStrip, this.data.dayIndex),
+      activeDay: dayStrip[dayIndex] || null,
+      dayBookings: this.bookingsForDay(plan, dayStrip, dayIndex),
       dayChecklist: this.checklistForFilter(this.data.checklistFilter)
     });
   },
@@ -85,7 +95,7 @@ Page({
   bookingsForDay(plan, dayStrip, dayIndex) {
     const day = dayStrip[dayIndex];
     if (!day) return [];
-    return (plan.bookings || []).filter(booking => booking.date === day.date);
+    return (plan.bookings || []).filter(booking => booking.date && booking.date <= day.date && (booking.endDate || booking.date) >= day.date);
   },
   checklistForFilter(filter) {
     const plan = plansService.getPlan(this.planId);
@@ -118,22 +128,6 @@ Page({
   },
   openSheet(event) {
     const key = event.currentTarget.dataset.key;
-    if (key === 'itinerary' && !this.data.hasItinerary) {
-      wx.showToast({ title: '还没有安排行程', icon: 'none' });
-      return;
-    }
-    if (key === 'bookings' && !(this.data.plan.bookings || []).length) {
-      wx.showToast({ title: '还没有预订记录', icon: 'none' });
-      return;
-    }
-    if (key === 'todos' && !(this.data.plan.todos || []).length) {
-      wx.showToast({ title: '这个计划还没有待办', icon: 'none' });
-      return;
-    }
-    if (key === 'forms' && !(this.data.plan.forms || []).length) {
-      wx.showToast({ title: '还没有问卷', icon: 'none' });
-      return;
-    }
     getApp().setTabBarHidden(true);
     this.setData({ activeSheet: key });
   },
@@ -143,11 +137,70 @@ Page({
     this.refresh();
   },
   noop() {},
+  editEntry(event) {
+    const { kind, id = '', form = '' } = event.currentTarget.dataset;
+    wx.navigateTo({ url: `/pages/plan-edit/plan-edit?plan=${encodeURIComponent(this.planId)}&kind=${kind}&id=${encodeURIComponent(id)}&form=${encodeURIComponent(form)}` });
+  },
+  removeEntry(event) {
+    const { kind, id, form = '' } = event.currentTarget.dataset;
+    wx.showModal({
+      title: '删除这条内容？', content: kind === 'forms' ? '问卷及其答案会一并删除。' : '删除后无法恢复。', confirmText: '删除', confirmColor: '#D85D3F',
+      success: ({ confirm }) => {
+        if (!confirm) return;
+        editing.removeEntry(this.planId, kind, id, form);
+        this.refresh();
+      }
+    });
+  },
+  removePlan() {
+    wx.showModal({
+      title: '删除这个计划？', content: '计划中的行程、待办、预订、物资、预算和问卷都会删除，关联愿望保留。', confirmText: '删除', confirmColor: '#D85D3F',
+      success: ({ confirm }) => {
+        if (!confirm) return;
+        editing.removePlan(this.planId);
+        this.goBack();
+      }
+    });
+  },
   goBack() { wx.navigateBack({ fail: () => wx.switchTab({ url: '/pages/plans/plans' }) }); },
   toggleTodo(event) {
     plansService.toggleTodo(this.planId, event.currentTarget.dataset.id);
     plansService.recordActivity('todo', `我把「${event.currentTarget.dataset.title}」打勾了`);
     this.refresh();
+  },
+  todoTitleInput(event) { this.setData({ todoTitle: event.detail.value }); },
+  setTodoOwner(event) { this.setData({ todoOwner: event.currentTarget.dataset.owner }); },
+  onTodoDueDate(event) { this.setData({ todoDueDate: event.detail.value }); },
+  addTodo() {
+    const { todoTitle, todoOwner, todoDueDate } = this.data;
+    if (!todoTitle.trim()) {
+      wx.showToast({ title: '先写待办内容', icon: 'none' });
+      return;
+    }
+    try {
+      plansService.addTodo(this.planId, { title: todoTitle, owner: todoOwner, dueDate: todoDueDate });
+    } catch (error) {
+      wx.showToast({ title: error.message || '添加失败', icon: 'none' });
+      return;
+    }
+    plansService.recordActivity('todo', `我新增了待办「${todoTitle.trim()}」`);
+    this.setData({ todoTitle: '', todoDueDate: '' });
+    this.refresh();
+  },
+  removeTodo(event) {
+    const id = event.currentTarget.dataset.id;
+    const todo = (this.data.plan.todos || []).find(item => item.id === id);
+    wx.showModal({
+      title: '删除这条待办？',
+      content: `「${todo ? todo.title : ''}」会从列表里移除。`,
+      confirmText: '删除',
+      confirmColor: '#D85D3F',
+      success: ({ confirm }) => {
+        if (!confirm) return;
+        plansService.removeTodo(this.planId, id);
+        this.refresh();
+      }
+    });
   },
   togglePacked(event) {
     plansService.toggleChecklistItem(this.planId, event.currentTarget.dataset.id);
@@ -166,6 +219,21 @@ Page({
     this.setData({ newItemName: '' });
     this.refresh();
   },
+  removeChecklistItem(event) {
+    const id = event.currentTarget.dataset.id;
+    const item = (this.data.plan.checklist || []).find(entry => entry.id === id);
+    wx.showModal({
+      title: '移出这件物资？',
+      content: `「${item ? item.name : ''}」会从清单里移除。`,
+      confirmText: '移出',
+      confirmColor: '#D85D3F',
+      success: ({ confirm }) => {
+        if (!confirm) return;
+        plansService.removeChecklistItem(this.planId, id);
+        this.refresh();
+      }
+    });
+  },
   toggleBooking(event) {
     const booking = (this.data.plan.bookings || []).find(item => item.id === event.currentTarget.dataset.id);
     plansService.toggleBookingStatus(this.planId, event.currentTarget.dataset.id);
@@ -174,6 +242,41 @@ Page({
       plansService.recordActivity('booking', `${nowConfirmed ? '我确认了' : '我打回了'}「${booking.title}」的订单`);
     }
     this.refresh();
+  },
+  bookingTitleInput(event) { this.setData({ bookingTitle: event.detail.value }); },
+  bookingAmountInput(event) { this.setData({ bookingAmount: event.detail.value }); },
+  onBookingDate(event) { this.setData({ bookingDate: event.detail.value }); },
+  addBooking() {
+    const { bookingTitle, bookingDate, bookingAmount } = this.data;
+    if (!bookingTitle.trim()) {
+      wx.showToast({ title: '先写预订名称', icon: 'none' });
+      return;
+    }
+    try {
+      plansService.addBooking(this.planId, { title: bookingTitle, date: bookingDate, amount: bookingAmount });
+    } catch (error) {
+      wx.showToast({ title: error.message || '添加失败', icon: 'none' });
+      return;
+    }
+    plansService.recordActivity('booking', `我新增了预订「${bookingTitle.trim()}」`);
+    this.setData({ bookingTitle: '', bookingDate: '', bookingAmount: '' });
+    this.refresh();
+  },
+  removeBooking(event) {
+    const id = event.currentTarget.dataset.id;
+    const booking = (this.data.plan.bookings || []).find(item => item.id === id);
+    wx.showModal({
+      title: '删除这笔预订？',
+      content: `「${booking ? booking.title : ''}」会从列表里移除。`,
+      confirmText: '删除',
+      confirmColor: '#D85D3F',
+      success: ({ confirm }) => {
+        if (!confirm) return;
+        plansService.removeBooking(this.planId, id);
+        plansService.recordActivity('booking', `我删掉了预订「${booking ? booking.title : ''}」`);
+        this.refresh();
+      }
+    });
   },
   saveAnswer(event) {
     const { form, question } = event.currentTarget.dataset;
@@ -196,9 +299,28 @@ Page({
       wx.showToast({ title: '填好名目和金额', icon: 'none' });
       return;
     }
+    if (!Number.isFinite(Number(this.data.budgetAmount)) || Number(this.data.budgetAmount) <= 0) {
+      wx.showToast({ title: '金额需要大于零', icon: 'none' });
+      return;
+    }
     plansService.addBudgetEntry(this.planId, this.data.budgetName, this.data.budgetAmount);
     this.setData({ budgetName: '', budgetAmount: '' });
     this.refresh();
+  },
+  removeBudgetEntry(event) {
+    const id = event.currentTarget.dataset.id;
+    const entry = (this.data.plan.budget.entries || []).find(item => item.id === id);
+    wx.showModal({
+      title: '删除这笔预算？',
+      content: `「${entry ? entry.name : ''} · ¥${entry ? entry.amount : ''}」会从预算里移除。`,
+      confirmText: '删除',
+      confirmColor: '#D85D3F',
+      success: ({ confirm }) => {
+        if (!confirm) return;
+        plansService.removeBudgetEntry(this.planId, id);
+        this.refresh();
+      }
+    });
   },
   togglePlanStatus() {
     plansService.markPlanDone(this.planId);

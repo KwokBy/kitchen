@@ -4,6 +4,7 @@
     "pages/kitchen/kitchen",
     "pages/plans/plans",
     "pages/plan-detail/plan-detail",
+    "pages/plan-edit/plan-edit",
     "pages/wishlist/wishlist",
     "pages/profile/profile",
     "pages/dish-edit/dish-edit"

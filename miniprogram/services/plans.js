@@ -1,24 +1,19 @@
 const { loadState, updateState } = require('./store');
-const { formatDate, addDays } = require('../utils/date');
+const { formatDate } = require('../utils/date');
+const { validateFields } = require('../data/plan-fields');
 
 const TYPE_LABELS = { travel: '旅行', life: '生活', anniversary: '纪念日', custom: '自定义' };
 const TYPE_COVERS = { travel: '/assets/covers/xinjiang.png', life: '/assets/covers/life.png', anniversary: '/assets/covers/anniversary.png', custom: '/assets/covers/generic.png' };
 const WISH_CATEGORY_TO_TYPE = { 旅行: 'travel', 生活: 'life', 纪念日: 'anniversary', 活动: 'life', 餐厅: 'life', 电影: 'life', 其他: 'custom' };
 const WISH_COVERS = ['/assets/wishes/mountain.png', '/assets/wishes/pottery.png', '/assets/wishes/sunrise.png', '/assets/wishes/puppy.png', '/assets/wishes/aurora.png'];
 const WISH_CATEGORIES = ['旅行', '餐厅', '电影', '活动', '生活', '其他'];
-const MOVE_CHECKLIST = [
-  { name: '打包', items: ['确认搬家日期和车队', '买纸箱和胶带', '按房间打包', '易碎品单独包'] },
-  { name: '水电网络', items: ['空调拆装预约', '宽带移机', '水电燃气过户'] },
-  { name: '地址变更', items: ['更新收货地址', '物业报备', '证件地址变更'] },
-  { name: '保洁收纳', items: ['深度保洁预约', '新家通风'] }
-];
 
 function progressOf(plan) {
   const units = [
     ...(plan.todos || []).map(item => item.done),
     ...(plan.checklist || []).map(item => item.packed),
     ...(plan.bookings || []).map(item => item.status !== 'pending'),
-    ...(plan.forms || []).map(form => form.questions.every(question => !!question.answer))
+    ...(plan.forms || []).map(form => form.questions.length > 0 && form.questions.every(question => !!question.answer))
   ];
   const total = units.length;
   const done = units.filter(Boolean).length;
@@ -57,7 +52,7 @@ function sortedPlans() {
   const weight = { active: 0, draft: 1, done: 2 };
   return loadState().plans
     .slice()
-    .sort((a, b) => (weight[a.status] - weight[b.status]) || (a.startDate || '9999').localeCompare(b.startDate));
+    .sort((a, b) => (weight[a.status] - weight[b.status]) || (a.startDate || '9999').localeCompare(b.startDate || '9999'));
 }
 
 function getPlan(planId) {
@@ -93,35 +88,27 @@ function createPlan({ title, type, startDate, endDate, note, useXinjiangTemplate
   if (!title || !title.trim()) throw new Error('先给计划起个名字');
   const cleanTitle = title.trim();
   const planType = TYPE_LABELS[type] ? type : 'custom';
+  const fields = validateFields('plan', { title: cleanTitle, type: planType, startDate, endDate, note });
+  const id = `plan-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
   let newPlan;
   if (useXinjiangTemplate) {
     const template = require('../data/plan-template').buildXinjiangPlan();
-    newPlan = { ...template, id: `plan-${Date.now()}`, title: cleanTitle, note: (note || '').trim() };
+    // A template is an explicit copy of the original trip; custom plans start empty.
+    newPlan = { ...template, id, title: cleanTitle, note: note == null ? template.note : fields.note };
   } else {
     newPlan = {
-      id: `plan-${Date.now()}`,
+      id,
       type: planType,
       typeLabel: TYPE_LABELS[planType] || '自定义',
       title: cleanTitle,
       note: (note || '').trim(),
       cover: TYPE_COVERS[planType] || TYPE_COVERS.custom,
-      startDate: startDate || (planType === 'anniversary' ? formatDate(addDays(new Date(), 30)) : ''),
+      startDate: fields.startDate,
       endDate: endDate || '',
       status: 'active',
       statusLabel: '进行中',
       todos: [],
-      checklist: planType === 'life'
-        ? MOVE_CHECKLIST.flatMap(category => category.items.map((item, index) => ({
-            id: `c-${Date.now()}-${category.name}-${index}`,
-            name: item,
-            quantity: '',
-            category: category.name,
-            owner: index % 2 === 0 ? 'me' : 'partner',
-            packed: false,
-            needBuy: false,
-            note: ''
-          })))
-        : [],
+      checklist: [],
       bookings: [],
       itinerary: [],
       forms: [],
@@ -144,6 +131,20 @@ function toggleTodo(planId, todoId) {
   });
 }
 
+function addTodo(planId, { title, owner, dueDate } = {}) {
+  if (!title || !title.trim()) throw new Error('先写待办内容');
+  mutatePlan(planId, plan => {
+    plan.todos = plan.todos || [];
+    plan.todos.push({ id: `t-${Date.now()}-${Math.floor(Math.random() * 1000)}`, title: title.trim(), owner: owner === 'partner' ? 'partner' : 'me', dueDate: dueDate || '', done: false });
+  });
+}
+
+function removeTodo(planId, todoId) {
+  mutatePlan(planId, plan => {
+    plan.todos = (plan.todos || []).filter(item => item.id !== todoId);
+  });
+}
+
 function toggleChecklistItem(planId, itemId) {
   mutatePlan(planId, plan => {
     const item = (plan.checklist || []).find(entry => entry.id === itemId);
@@ -155,7 +156,13 @@ function addChecklistItem(planId, { name, category, owner }) {
   if (!name || !name.trim()) return;
   mutatePlan(planId, plan => {
     plan.checklist = plan.checklist || [];
-    plan.checklist.push({ id: `c-${Date.now()}`, name: name.trim(), quantity: '', category: category || '其他', owner: 'me', packed: false, needBuy: false, note: '' });
+    plan.checklist.push({ id: `c-${Date.now()}`, name: name.trim(), quantity: '', category: category || '其他', owner: owner === 'partner' ? 'partner' : 'me', packed: false, needBuy: false, note: '' });
+  });
+}
+
+function removeChecklistItem(planId, itemId) {
+  mutatePlan(planId, plan => {
+    plan.checklist = (plan.checklist || []).filter(item => item.id !== itemId);
   });
 }
 
@@ -173,6 +180,34 @@ function toggleBookingStatus(planId, bookingId) {
   });
 }
 
+function addBooking(planId, { title, subtitle, date, amount, note } = {}) {
+  if (!title || !title.trim()) throw new Error('先写预订名称');
+  const value = Number(amount || 0);
+  if (!Number.isFinite(value) || value < 0) throw new Error('金额不能为负数或无效数字');
+  mutatePlan(planId, plan => {
+    plan.bookings = plan.bookings || [];
+    plan.bookings.push({
+      id: `b-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      type: 'other',
+      typeLabel: '其他',
+      title: title.trim(),
+      subtitle: (subtitle || '').trim(),
+      date: date || '',
+      endDate: '',
+      status: 'pending',
+      statusLabel: '待支付',
+      amount: amount === '' || amount == null || Number.isNaN(value) ? 0 : value,
+      note: (note || '').trim()
+    });
+  });
+}
+
+function removeBooking(planId, bookingId) {
+  mutatePlan(planId, plan => {
+    plan.bookings = (plan.bookings || []).filter(entry => entry.id !== bookingId);
+  });
+}
+
 function saveFormAnswer(planId, formId, questionId, value) {
   mutatePlan(planId, plan => {
     const form = (plan.forms || []).find(item => item.id === formId);
@@ -185,6 +220,10 @@ function saveFormAnswer(planId, formId, questionId, value) {
   });
 }
 
+function recomputeBudgetTotal(plan) {
+  plan.budget.total = plan.budget.entries.reduce((sum, entry) => sum + entry.amount, 0);
+}
+
 function toggleBudgetEntry(planId, entryId) {
   mutatePlan(planId, plan => {
     const entry = plan.budget.entries.find(item => item.id === entryId);
@@ -194,9 +233,17 @@ function toggleBudgetEntry(planId, entryId) {
 
 function addBudgetEntry(planId, name, amount) {
   const value = Number(amount);
-  if (!name || !name.trim() || Number.isNaN(value) || value <= 0) return;
+  if (!name || !name.trim() || !Number.isFinite(value) || value <= 0) return;
   mutatePlan(planId, plan => {
-    plan.budget.entries.push({ id: `e-${Date.now()}`, name: name.trim(), amount: value, paid: false });
+    plan.budget.entries.push({ id: `e-${Date.now()}-${Math.floor(Math.random() * 1000)}`, name: name.trim(), amount: value, paid: false });
+    recomputeBudgetTotal(plan);
+  });
+}
+
+function removeBudgetEntry(planId, entryId) {
+  mutatePlan(planId, plan => {
+    plan.budget.entries = plan.budget.entries.filter(item => item.id !== entryId);
+    recomputeBudgetTotal(plan);
   });
 }
 
@@ -238,6 +285,15 @@ function addWish({ title, category, note, cover }) {
   });
 }
 
+function updateWish(wishId, { title, category, note, cover }) {
+  if (!title || !title.trim()) throw new Error('先写下想做的事');
+  updateState(state => {
+    const wish = state.wishes.find(item => item.id === wishId);
+    if (!wish) throw new Error('愿望不存在');
+    Object.assign(wish, { title: title.trim(), category: category || '其他', note: (note || '').trim(), cover: cover || wish.cover });
+  });
+}
+
 function toggleWishLike(wishId, who = 'me') {
   let liked = false;
   updateState(state => {
@@ -270,7 +326,7 @@ function removeWish(wishId) {
 function convertWishToPlan(wishId, { startDate, endDate } = {}) {
   const wish = (loadState().wishes || []).find(item => item.id === wishId);
   if (!wish) return null;
-  if (wish.convertedPlanId) return getPlan(wish.convertedPlanId);
+  if (wish.convertedPlanId && getPlan(wish.convertedPlanId)) return getPlan(wish.convertedPlanId);
   const type = WISH_CATEGORY_TO_TYPE[wish.category] || 'custom';
   const plan = createPlan({ title: wish.title, type, startDate, endDate, note: wish.note });
   updateState(state => {
@@ -294,15 +350,22 @@ module.exports = {
   getPlan,
   createPlan,
   toggleTodo,
+  addTodo,
+  removeTodo,
   toggleChecklistItem,
   addChecklistItem,
+  removeChecklistItem,
   toggleBookingStatus,
+  addBooking,
+  removeBooking,
   saveFormAnswer,
   toggleBudgetEntry,
   addBudgetEntry,
+  removeBudgetEntry,
   markPlanDone,
   listWishes,
   addWish,
+  updateWish,
   toggleWishLike,
   scheduleWish,
   removeWish,

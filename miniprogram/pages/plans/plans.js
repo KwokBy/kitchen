@@ -6,12 +6,14 @@ const TYPE_FILTERS = [
   { key: 'all', label: '全部' },
   { key: 'travel', label: '旅行' },
   { key: 'life', label: '生活' },
-  { key: 'anniversary', label: '纪念日' }
+  { key: 'anniversary', label: '纪念日' },
+  { key: 'custom', label: '自定义' }
 ];
 const TYPE_OPTIONS = [
   { key: 'travel', label: '旅行' },
   { key: 'life', label: '生活' },
-  { key: 'anniversary', label: '纪念日' }
+  { key: 'anniversary', label: '纪念日' },
+  { key: 'custom', label: '自定义' }
 ];
 
 Page({
@@ -58,7 +60,7 @@ Page({
     getApp().setTabBarHidden(false);
   },
   noop() {},
-  setCreateType(event) { this.setData({ createType: event.currentTarget.dataset.type }); },
+  setCreateType(event) { this.setData({ createType: event.currentTarget.dataset.type, createUseTemplate: false }); },
   toggleTemplate() { this.setData({ createUseTemplate: !this.data.createUseTemplate }); },
   onStartDate(event) {
     const startDate = event.detail.value;
@@ -73,13 +75,9 @@ Page({
       wx.showToast({ title: '先给计划起个名字', icon: 'none' });
       return;
     }
-    if (createUseTemplate && (!startDate || !endDate)) {
-      wx.showToast({ title: '模板计划需要选择出发和返程日期', icon: 'none' });
-      return;
-    }
     let plan;
     try {
-      plan = plansService.createPlan({ title: createTitle, type: createType, startDate, endDate, useXinjiangTemplate: createUseTemplate });
+      plan = plansService.createPlan({ title: createTitle, type: createType, startDate: createUseTemplate ? '' : startDate, endDate: createUseTemplate ? '' : endDate, useXinjiangTemplate: createType === 'travel' && createUseTemplate });
     } catch (error) {
       wx.showToast({ title: error.message || '创建失败', icon: 'none' });
       return;

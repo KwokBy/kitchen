@@ -86,3 +86,19 @@
 .day-dish-row button { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 0; height: 56rpx; min-height: 56rpx; margin: 0; padding: 0 8rpx; border-radius: 999rpx; color: #243b2e; background: rgba(36,59,46,.08); font-size: 19rpx; line-height: 1.1; }
 .day-dish-row button.unschedule { color: #d85d3f; background: rgba(216,93,63,.08); }
 .day-add { margin-top: 18rpx; }
+.all-days-entry { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 76rpx; margin-top: 18rpx; padding: 0; border-radius: 999rpx; background: rgba(36,59,46,.06); color: #35462f; font-size: 24rpx; line-height: 1; }
+.all-days-sheet { display: flex; flex-direction: column; max-height: calc(100vh - 28rpx); overflow: hidden; }
+.all-days-sheet .sheet-scroll { max-height: 62vh; }
+.all-day-block { margin-bottom: 26rpx; }
+.all-day-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12rpx; }
+.all-day-head strong { font-family: STKaiti, KaiTi, serif; font-size: 30rpx; }
+.all-day-head text { color: #607263; font-size: 20rpx; }
+.all-day-dish { display: grid; grid-template-columns: 90rpx 1fr auto; align-items: center; gap: 12rpx; margin-bottom: 12rpx; padding: 16rpx; border-radius: 28rpx; background: rgba(255,255,255,.55); }
+.all-day-dish strong { display: block; font-family: STKaiti, KaiTi, serif; font-size: 26rpx; }
+.all-day-dish small { display: block; margin-top: 4rpx; color: #607263; font-size: 18rpx; }
+.all-day-tag { padding: 6rpx 16rpx; border-radius: 999rpx; font-size: 19rpx; }
+.all-day-tag.is-planned { color: #4f6a5c; background: rgba(97,123,107,.14); }
+.all-day-tag.is-done { color: #fbf7eb; background: #617b6b; }
+.all-day-tag.is-missed { color: #d85d3f; background: rgba(216,93,63,.12); }
+.day-dish-row.is-done { grid-template-columns: 90rpx 1fr auto; }
+.day-done-pill { padding: 6rpx 16rpx; border-radius: 999rpx; color: #fbf7eb; background: #617b6b; font-size: 19rpx; }

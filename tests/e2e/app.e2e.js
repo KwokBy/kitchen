@@ -1,128 +1,224 @@
-/**
- * E2E：通过 miniprogram-automator 驱动微信开发者工具，验证主要页面可打开、核心元素渲染正常。
- * 运行前提：本机装有微信开发者工具且已开启服务端口（CLI 可用）。
- * 运行：npm run test:e2e
- */
+const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const automator = require('miniprogram-automator');
+const { createDefaults } = require('../../miniprogram/data/defaults');
+const { buildXinjiangPlan, buildWishes } = require('../../miniprogram/data/plan-template');
 
-const PROJECT_PATH = path.resolve(__dirname, '../..');
+const ROOT = path.resolve(__dirname, '../..');
 const CLI_PATH = '/Applications/wechatwebdevtools.app/Contents/MacOS/cli';
-
 let miniProgram;
+let projectPath;
+let screenshots;
+const errors = [];
 
 beforeAll(async () => {
-  try {
-    miniProgram = await automator.launch({
-      cliPath: CLI_PATH,
-      projectPath: PROJECT_PATH,
-      timeout: 60000
-    });
-  } catch (error) {
-    // IDE 已打开时 launch 可能冲突，退回 connect
-    miniProgram = await automator.connect({ wsEndpoint: 'ws://127.0.0.1:9420' });
-  }
+  // A separate tourist project keeps test fixtures away from the user's app storage.
+  projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'kitchen-e2e-'));
+  fs.cpSync(path.join(ROOT, 'miniprogram'), path.join(projectPath, 'miniprogram'), { recursive: true });
+  fs.writeFileSync(path.join(projectPath, 'miniprogram/config/env.js'), "module.exports = { backendMode: 'local', apiBaseUrl: '' };\n");
+  const config = JSON.parse(fs.readFileSync(path.join(ROOT, 'project.config.json'), 'utf8'));
+  config.appid = 'touristappid';
+  config.projectname = 'kitchen-e2e';
+  fs.writeFileSync(path.join(projectPath, 'project.config.json'), JSON.stringify(config));
+  screenshots = path.join(projectPath, 'screenshots');
+  fs.mkdirSync(screenshots);
+  miniProgram = await automator.launch({ cliPath: CLI_PATH, projectPath, port: 9430, timeout: 60000, trustProject: true });
+  miniProgram.on('exception', error => errors.push(error));
+  const initialPage = await miniProgram.reLaunch('/pages/home/home');
+  await initialPage.waitFor(1500);
+  await miniProgram.mockWxMethod('showModal', { confirm: true, cancel: false });
+  console.log(`E2E screenshots: ${screenshots}`);
 }, 90000);
+
+beforeEach(async () => {
+  const state = createDefaults();
+  state.plans = [buildXinjiangPlan()];
+  state.wishes = buildWishes();
+  state.dishes[0].doneDates = ['2026-10-01'];
+  await miniProgram.callWxMethod('setStorageSync', 'xiguifei-kitchen-v1', state);
+});
 
 afterAll(async () => {
   if (miniProgram) await miniProgram.close();
 });
 
-describe('共享首页', () => {
-  test('问候语与三张核心卡片渲染', async () => {
-    const page = await miniProgram.reLaunch('/pages/home/home');
-    await page.waitFor(800);
+async function open(url) {
+  const page = await miniProgram.reLaunch(url);
+  await page.waitFor(1000);
+  return page;
+}
 
-    const title = await page.$('.page-title');
-    expect(title).toBeTruthy();
-    const titleText = await title.text();
-    expect(['夜深了', '早上好', '中午好', '下午好', '晚上好'].some(word => titleText.includes(word))).toBe(true);
+async function tap(page, selector) {
+  const element = await page.$(selector);
+  expect(element).toBeTruthy();
+  const offset = await element.offset();
+  const info = await miniProgram.systemInfo();
+  if (Number(offset.top) > info.windowHeight - 60) {
+    await miniProgram.pageScrollTo(Number(offset.top) - 150);
+    await page.waitFor(300);
+  }
+  await element.tap();
+  await new Promise(resolve => setTimeout(resolve, 1000));
+}
 
-    const mealCard = await page.$('.meal');
-    expect(mealCard).toBeTruthy();
-    const planCard = await page.$('.plan');
-    expect(planCard).toBeTruthy();
-    const wishCard = await page.$('.wish');
-    expect(wishCard).toBeTruthy();
+async function current() {
+  const page = await miniProgram.currentPage();
+  await page.waitFor(800);
+  return page;
+}
 
-    const feedRows = await page.$$('.feed-row');
-    expect(feedRows.length).toBeGreaterThan(0);
-  });
+async function input(page, key, value) {
+  const element = await page.$(`[data-key="${key}"]`);
+  expect(element).toBeTruthy();
+  await element.input(value);
+}
 
-  test('计划卡展示进度和剩余项', async () => {
-    const page = await miniProgram.currentPage();
-    const progress = await page.$('.plan-progress');
-    expect(progress).toBeTruthy();
-    const remaining = await page.$('.plan-remaining');
-    expect(remaining).toBeTruthy();
-    const remainingText = await remaining.text();
-    expect(remainingText).toContain('项待准备');
-  });
+async function screenshot(name) {
+  await miniProgram.callWxMethod('hideToast');
+  await miniProgram.screenshot({ path: path.join(screenshots, `${name}.png`) });
+}
+
+test('首页和三个厨房段位渲染', async () => {
+  let page = await open('/pages/home/home');
+  expect(await page.$('.meal')).toBeTruthy();
+  expect(await page.$('.plan')).toBeTruthy();
+  expect(await page.$('.wish')).toBeTruthy();
+  page = await open('/pages/kitchen/kitchen');
+  expect((await page.$$('.segment')).length).toBe(3);
+  await screenshot('kitchen');
 });
 
-describe('厨房页（三段内嵌导航）', () => {
-  test('切换到厨房 Tab，今日/菜单/冰箱三个段位齐全', async () => {
-    const page = await miniProgram.switchTab('/pages/kitchen/kitchen');
-    await page.waitFor(800);
-
-    const segments = await page.$$('.segment');
-    expect(segments.length).toBe(3);
-    const labels = [];
-    for (const segment of segments) labels.push((await segment.text()).trim());
-    expect(labels).toEqual(['今日', '菜单', '冰箱']);
-  });
-
-  test('点击菜单段位切换到菜单面板', async () => {
-    const page = await miniProgram.currentPage();
-    const segments = await page.$$('.segment');
-    await segments[1].tap();
-    await page.waitFor(600);
-    const active = await page.$('.segment.is-active');
-    expect(await active.text()).toBe('菜单');
-  });
-
-  test('再点冰箱段位切换到冰箱面板', async () => {
-    const page = await miniProgram.currentPage();
-    const segments = await page.$$('.segment');
-    await segments[2].tap();
-    await page.waitFor(600);
-    const active = await page.$('.segment.is-active');
-    expect(await active.text()).toBe('冰箱');
-  });
+test('菜单全部日期打开历史，完成记录仍可见', async () => {
+  const page = await open('/pages/kitchen/kitchen');
+  const segments = await page.$$('.segment');
+  await segments[1].tap();
+  await page.waitFor(300);
+  const panel = await page.$('#menu-panel');
+  expect(panel).toBeTruthy();
+  await (await panel.$('.all-days-entry')).tap();
+  await page.waitFor(200);
+  await (await panel.$('.all-day-block')).tap();
+  await page.waitFor(200);
+  expect(await (await panel.$('.day-done-pill')).text()).toBe('已做好');
+  await screenshot('meal-history');
 });
 
-describe('计划模块', () => {
-  test('计划列表渲染三张种子计划卡', async () => {
-    const page = await miniProgram.switchTab('/pages/plans/plans');
-    await page.waitFor(800);
-    const cards = await page.$$('.plan-card');
-    expect(cards.length).toBeGreaterThanOrEqual(3);
-  });
-
-  test('点进计划详情能看到模块宫格', async () => {
-    const page = await miniProgram.switchTab('/pages/plans/plans');
-    await page.waitFor(600);
-    const firstCard = await page.$('.plan-card');
-    await firstCard.tap();
-    await page.waitFor(900);
-    const detail = await miniProgram.currentPage();
-    expect(detail.path).toContain('plan-detail');
-    const cells = await detail.$$('.module-cell');
-    expect(cells.length).toBe(6);
-  });
+test('计划标题、日期、备注编辑并保存，页面显示更新', async () => {
+  let page = await open('/pages/plan-detail/plan-detail?id=plan-xinjiang');
+  expect((await page.$$('.module-cell')).length).toBe(6);
+  await tap(page, '[data-kind="plan"]');
+  page = await current();
+  expect(page.path).toContain('plan-edit');
+  await input(page, 'title', '可自由修改的周末旅行');
+  await input(page, 'note', '从实际行程出发');
+  await screenshot('plan-editor');
+  await tap(page, '.primary-button');
+  page = await current();
+  expect((await page.data('plan')).title).toBe('可自由修改的周末旅行');
+  await screenshot('plan-detail');
 });
 
-describe('一起想做', () => {
-  test('愿望列表、筛选标签与「变成计划」按钮渲染', async () => {
-    const page = await miniProgram.reLaunch('/pages/wishlist/wishlist');
-    await page.waitFor(800);
-    const tabs = await page.$$('.filter-chip');
-    expect(tabs.length).toBe(3);
-    const cards = await page.$$('.wish-card');
-    expect(cards.length).toBeGreaterThan(0);
-    const planButton = await page.$('.wish-plan-button');
-    expect(planButton).toBeTruthy();
-    const heart = await page.$('.heart-chip');
-    expect(heart).toBeTruthy();
-  });
+test('普通新计划从空行程、空问卷新增内容并可删除', async () => {
+  let page = await open('/pages/plans/plans');
+  expect((await page.$$('.plan-card')).length).toBe(1);
+  await tap(page, '.create-plan');
+  await (await page.$('.text-input')).input('自主安排');
+  await tap(page, '.create-sheet .primary-button');
+  page = await current();
+  const plan = await page.data('plan');
+  expect(plan.itinerary).toEqual([]);
+  await tap(page, '[data-key="itinerary"]');
+  await tap(page, '[data-kind="itinerary"]');
+  page = await current();
+  await input(page, 'city', '广州');
+  await input(page, 'title', '城市散步');
+  await (await page.$('[data-key="date"]')).trigger('change', { value: '2026-12-01' });
+  await tap(page, '.primary-button');
+  page = await current();
+  expect((await page.data('plan')).itinerary).toHaveLength(1);
+  await screenshot('itinerary');
+  await tap(page, '.sheet-close');
+  await tap(page, '[data-key="forms"]');
+  await tap(page, '[data-kind="forms"]');
+  page = await current();
+  await input(page, 'title', '出行偏好');
+  await tap(page, '.primary-button');
+  page = await current();
+  await tap(page, '[data-kind="questions"]');
+  page = await current();
+  await input(page, 'label', '想吃什么');
+  await tap(page, '.primary-button');
+  page = await current();
+  expect((await page.data('plan')).forms[0].questions).toHaveLength(1);
+  await screenshot('questionnaire');
+  await tap(page, '.row-delete[data-kind="questions"]');
+  expect((await page.data('plan')).forms[0].questions).toEqual([]);
+});
+
+test('预订、待办、物资、预算可编辑，弹层布局渲染', async () => {
+  for (const kind of ['bookings', 'todos', 'checklist', 'budget']) {
+    let page = await open('/pages/plan-detail/plan-detail?id=plan-xinjiang');
+    await tap(page, `[data-key="${kind}"]`);
+    if (kind === 'budget') {
+      const inputs = await page.$$('.add-row input');
+      await inputs[0].input('交通');
+      await inputs[1].input('100');
+      await tap(page, '.add-row .soft-button');
+    }
+    await screenshot(kind);
+    await tap(page, `.row-edit[data-kind="${kind}"]`);
+    page = await current();
+    const key = ['checklist', 'budget'].includes(kind) ? 'name' : 'title';
+    await input(page, key, `已编辑的${kind}`);
+    await tap(page, '.primary-button');
+    page = await current();
+    const plan = await page.data('plan');
+    const entries = kind === 'budget' ? plan.budget.entries : plan[kind];
+    expect(entries[0][key]).toBe(`已编辑的${kind}`);
+    const editButton = await page.$(`.row-edit[data-kind="${kind}"]`);
+    expect(Number((await editButton.size()).width)).toBeLessThan(50);
+  }
+});
+
+test('愿望可编辑，全部视图展示无人喜欢的愿望', async () => {
+  const page = await open('/pages/wishlist/wishlist');
+  expect((await page.$$('.filter-chip')).length).toBe(4);
+  await tap(page, '.wish-edit');
+  await (await page.$('.add-sheet input')).input('自由修改的愿望');
+  await tap(page, '.save-wish-button');
+  expect((await page.data('wishes')).some(wish => wish.title === '自由修改的愿望')).toBe(true);
+  const edited = (await page.data('wishes')).find(wish => wish.title === '自由修改的愿望');
+  await tap(page, `.heart-chip[data-id="${edited.id}"]`);
+  expect((await page.data('wishes')).some(wish => wish.id === edited.id)).toBe(true);
+  await screenshot('wishlist');
+});
+
+test('删除计划前确认，取消不删除，确认后保留愿望并释放关联', async () => {
+  let page = await open('/pages/plan-detail/plan-detail?id=plan-xinjiang');
+  await miniProgram.mockWxMethod('showModal', { confirm: false, cancel: true });
+  await tap(page, '.danger-action');
+  let state = await miniProgram.callWxMethod('getStorageSync', 'xiguifei-kitchen-v1');
+  expect(state.plans).toHaveLength(1);
+  await miniProgram.mockWxMethod('showModal', { confirm: true, cancel: false });
+  await tap(page, '.danger-action');
+  page = await current();
+  expect(page.path).toBe('pages/plans/plans');
+  state = await miniProgram.callWxMethod('getStorageSync', 'xiguifei-kitchen-v1');
+  expect(state.plans).toEqual([]);
+  expect(state.wishes.find(wish => wish.id === 'w1').convertedPlanId).toBe('');
+});
+
+test('空数据不会重新植入模板，计划可从零创建', async () => {
+  await miniProgram.callWxMethod('setStorageSync', 'xiguifei-kitchen-v1', createDefaults());
+  let page = await open('/pages/home/home');
+  expect(await page.data('plan')).toBeFalsy();
+  page = await open('/pages/plans/plans');
+  expect((await page.$$('.plan-card')).length).toBe(0);
+  expect(await page.$('.create-plan')).toBeTruthy();
+  await screenshot('empty-plans');
+});
+
+test('本轮交互没有小程序运行异常', () => {
+  expect(errors).toEqual([]);
 });

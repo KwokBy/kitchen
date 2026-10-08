@@ -154,13 +154,23 @@
 }
 
 .detail-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16rpx;
 }
 
 .detail-actions .soft-button {
-  flex: 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 16rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
 }
+
+.bottom-sheet .sheet-head .sheet-close { margin: 0 0 0 auto; }
+.bottom-sheet .sheet-head > view { flex: 1; min-width: 0; }
+.bottom-sheet .sheet-head strong { overflow-wrap: anywhere; }
 
 .plan-card-progress {
   display: flex;
@@ -291,6 +301,7 @@
 }
 
 .booking-copy {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 6rpx;
@@ -312,6 +323,7 @@
 }
 
 .booking-side {
+  max-width: 140rpx;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -502,6 +514,46 @@
   padding-top: 20rpx;
   border-top: 1rpx dashed var(--line);
 }
+
+.add-row-inline {
+  display: flex;
+  gap: 14rpx;
+}
+
+.add-row-inline picker {
+  flex: 1;
+}
+
+.entry-tools { display: flex; gap: 8rpx; flex-shrink: 0; }
+.question-heading { display: flex; align-items: center; gap: 8rpx; }
+.question-heading > text, .form-head > strong { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.itinerary-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.plan-note { display: block; margin-top: 16rpx; font-size: 24rpx; white-space: pre-wrap; }
+.danger-action { color: #a32929; }
+.check-copy, .booking-copy { min-width: 0; overflow-wrap: anywhere; }
+.booking-amount { overflow-wrap: anywhere; }
+.row-edit, .row-delete {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56rpx;
+  min-width: 56rpx;
+  max-width: 56rpx;
+  flex: 0 0 56rpx;
+  height: 56rpx;
+  min-height: 56rpx;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  background: rgba(216, 93, 63, 0.1);
+  color: var(--tomato);
+  font-size: 32rpx;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.row-edit { color: var(--ink); background: rgba(36, 59, 46, 0.08); }
+.add-row-inline picker { min-width: 0; }
 
 .add-row .text-input {
   width: 100%;

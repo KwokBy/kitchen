@@ -1,7 +1,9 @@
 const { loadState, updateState } = require('../../services/store');
-const { dateChoices } = require('../../utils/date');
-const { planDatesOf, isPlannedOn, addPlanDate, removePlanDate } = require('../../utils/schedule');
+const { formatDate, dateChoices } = require('../../utils/date');
+const { planDatesOf, isPlannedOn, isDoneOn, doneDatesOf, addPlanDate, removePlanDate } = require('../../utils/schedule');
 const notifications = require('../../services/notifications');
+
+const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六'];
 
 function withWishText(dish) {
   const wantedBy = Array.isArray(dish.wantedBy) ? dish.wantedBy : [];
@@ -22,8 +24,9 @@ Component({
     dishes: [], selectedIndex: 0, selectedDish: null, weekDays: [], dateOptions: [],
     plannedCount: 0, showArrange: false, arrangeDate: '', showPicker: false,
     pickerMode: 'all', pickerDishes: [], pickerSelectedIds: [],
-    pickerDate: '', showDay: false, activeDay: { label: '', value: '', dishes: [] },
-    tableMotion: '', plateMotion: '', showAddChoice: false, addChoiceDate: ''
+    pickerDate: '', showDay: false, activeDay: { label: '', value: '', dishes: [], doneDishes: [] },
+    tableMotion: '', plateMotion: '', showAddChoice: false, addChoiceDate: '',
+    showAllDays: false, allDays: []
   },
   lifetimes: {
     attached() { this.refreshOnShow(); },
@@ -157,7 +160,51 @@ Component({
       }
       wx.showToast({ title: notified ? `已安排${count}道并通知` : `已安排${count}道菜`, icon: 'success' });
     },
-    openDay(event) { this.setTabHidden(true); this.setData({ showDay: true, activeDay: this.data.weekDays.find(item => item.value === event.currentTarget.dataset.date) }); },
+    openDay(event) { this.openDayByDate(event.currentTarget.dataset.date); },
+    openDayByDate(date) {
+      if (!date) return;
+      const day = this.buildDayCard(date);
+      this.setTabHidden(true);
+      this.setData({ showDay: true, showAllDays: false, activeDay: day });
+    },
+    buildDayCard(date) {
+      const [year, month, day] = date.split('-').map(Number);
+      const dateText = `${month}月${day}日 周${WEEKDAY_LABELS[new Date(year, month - 1, day).getDay()]}`;
+      const today = formatDate(new Date());
+      const diff = Math.round((new Date(`${date}T00:00:00`) - new Date(`${today}T00:00:00`)) / 86400000);
+      const relative = diff === 0 ? '今天' : diff === 1 ? '明天' : diff === -1 ? '昨天' : diff < 0 ? `${-diff}天前` : `${diff}天后`;
+      return {
+        label: diff === 0 || diff === 1 ? relative : `${dateText} · ${relative}`,
+        value: date,
+        dateText,
+        relative,
+        dishes: this.data.dishes.filter(dish => isPlannedOn(dish, date)),
+        doneDishes: this.data.dishes.filter(dish => isDoneOn(dish, date))
+      };
+    },
+    openAllDays() {
+      this.setTabHidden(true);
+      this.setData({ showAllDays: true, allDays: this.buildAllDays() });
+    },
+    buildAllDays() {
+      const today = formatDate(new Date());
+      const map = {};
+      this.data.dishes.forEach(dish => {
+        planDatesOf(dish).forEach(date => { (map[date] = map[date] || { planned: [], done: [] }).planned.push(dish); });
+        doneDatesOf(dish).forEach(date => { (map[date] = map[date] || { planned: [], done: [] }).done.push(dish); });
+      });
+      const dates = Object.keys(map);
+      const future = dates.filter(date => date >= today).sort();
+      const past = dates.filter(date => date < today).sort().reverse();
+      return [...future, ...past].map(date => {
+        const card = this.buildDayCard(date);
+        const dishes = [
+          ...card.doneDishes.map(dish => ({ ...dish, tag: '已做好' })),
+          ...card.dishes.map(dish => ({ ...dish, tag: date < today ? '没做' : '计划中' }))
+        ];
+        return { date, dateText: card.dateText, relative: card.relative, dishes };
+      });
+    },
     editDayDish(event) { this.closeSheets(); wx.navigateTo({ url: `/pages/dish-edit/dish-edit?id=${event.currentTarget.dataset.id}` }); },
     unscheduleDish(event) {
       const dishId = event.currentTarget.dataset.id;
@@ -167,7 +214,7 @@ Component({
     },
     addDishToDay() { const date = this.data.activeDay.value; this.closeSheets(); this.setTabHidden(true); this.setData({ showAddChoice: true, addChoiceDate: date }); },
     openBasket() { this.triggerEvent('segment', { segment: 'fridge' }); },
-    closeSheets() { this.setTabHidden(false); this.setData({ showArrange: false, showPicker: false, showDay: false, showAddChoice: false }); },
+    closeSheets() { this.setTabHidden(false); this.setData({ showArrange: false, showPicker: false, showDay: false, showAddChoice: false, showAllDays: false }); },
     noop() {},
     removeDish() {
       if (!this.data.selectedDish) return;

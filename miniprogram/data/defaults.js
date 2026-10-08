@@ -3,7 +3,7 @@ const { formatDate, addDays } = require('../utils/date');
 function createDefaults() {
   const today = new Date();
   return {
-    version: 4,
+    version: 6,
     profile: { homeName: '熹贵妃的小厨房', meName: '我', partnerName: '她', meRole: '做饭主力', partnerRole: '点菜主力' },
     identity: { bound: false, openid: '', nickname: '', avatarUrl: '', profileComplete: false },
     kitchen: null,

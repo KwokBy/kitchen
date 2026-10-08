@@ -277,7 +277,7 @@ Page({
     };
     updateState(state => {
       const index = state.dishes.findIndex(item => item.id === dish.id);
-      if (index >= 0) state.dishes[index] = dish;
+      if (index >= 0) state.dishes[index] = { ...state.dishes[index], ...dish };
       else state.dishes.push(dish);
     });
     wx.showToast({ title: this.data.dishId ? '菜已更新' : '菜已添加', icon: 'success' });

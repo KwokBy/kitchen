@@ -20,22 +20,14 @@ function loadState() {
     });
     changed = true;
   }
-  if ((saved.version || 1) < 4) {
-    saved.dishes.forEach(dish => { dish.planDates = []; });
-    changed = true;
-  }
-  if ((saved.version || 1) < 5 || !Array.isArray(saved.plans)) {
-    const { buildXinjiangPlan, buildWishes, buildActivities } = require('../data/plan-template');
-    saved.plans = [buildXinjiangPlan()];
-    saved.wishes = buildWishes();
-    saved.activities = buildActivities();
-    changed = true;
-  } else if ((saved.version || 1) < 6) {
-    // v6：计划区只保留新疆行程，清掉旧的演示计划；愿望和厨房数据不动
-    const { buildXinjiangPlan } = require('../data/plan-template');
-    saved.plans = [buildXinjiangPlan()];
-    changed = true;
-  }
+  // Migrations add missing collections without replacing user-owned content.
+  ['plans', 'wishes', 'activities'].forEach(key => {
+    if (!Array.isArray(saved[key])) {
+      saved[key] = [];
+      changed = true;
+    }
+  });
+  if (saved.version !== 6) changed = true;
   saved.version = 6;
   if (changed) wx.setStorageSync(STORAGE_KEY, saved);
   return saved;

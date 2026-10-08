@@ -2,13 +2,14 @@ const { loadState } = require('../../services/store');
 const plansService = require('../../services/plans');
 
 const TABS = [
+  { key: 'all', label: '全部' },
   { key: 'me', label: '我想做的' },
   { key: 'partner', label: '她想做的' },
   { key: 'both', label: '我们都想做' }
 ];
 
 Page({
-  data: { tabs: TABS, filter: 'me', wishes: [], showAdd: false, addTitle: '', addCategory: '', addNote: '', addCover: '', categories: [], covers: [] },
+  data: { tabs: TABS, filter: 'all', wishes: [], showAdd: false, editId: '', addTitle: '', addCategory: '', addNote: '', addCover: '', categories: [], covers: [] },
   onLoad() {
     this.setData({ categories: plansService.WISH_CATEGORIES, covers: plansService.WISH_COVERS });
   },
@@ -28,7 +29,13 @@ Page({
     this.setData({ filter: event.currentTarget.dataset.key }, () => this.refresh());
   },
   openAdd() {
-    this.setData({ showAdd: true, addTitle: '', addCategory: '', addNote: '', addCover: '' });
+    this.setData({ showAdd: true, editId: '', addTitle: '', addCategory: '', addNote: '', addCover: '' });
+    getApp().setTabBarHidden(true);
+  },
+  editWish(event) {
+    const wish = plansService.listWishes('all').find(item => item.id === event.currentTarget.dataset.id);
+    if (!wish) return;
+    this.setData({ showAdd: true, editId: wish.id, addTitle: wish.title, addCategory: wish.category, addNote: wish.note, addCover: wish.cover });
     getApp().setTabBarHidden(true);
   },
   closeAdd() {
@@ -42,7 +49,9 @@ Page({
   setCover(event) { this.setData({ addCover: event.currentTarget.dataset.cover }); },
   saveWish() {
     try {
-      plansService.addWish({ title: this.data.addTitle, category: this.data.addCategory || '其他', note: this.data.addNote, cover: this.data.addCover });
+      const values = { title: this.data.addTitle, category: this.data.addCategory || '其他', note: this.data.addNote, cover: this.data.addCover };
+      if (this.data.editId) plansService.updateWish(this.data.editId, values);
+      else plansService.addWish(values);
     } catch (error) {
       wx.showToast({ title: error.message || '先写点什么', icon: 'none' });
       return;
@@ -64,7 +73,7 @@ Page({
   convertToPlan(event) {
     const wish = (loadState().wishes || []).find(item => item.id === event.currentTarget.dataset.id);
     if (!wish) return;
-    if (wish.convertedPlanId) {
+    if (wish.convertedPlanId && plansService.getPlan(wish.convertedPlanId)) {
       wx.navigateTo({ url: `/pages/plan-detail/plan-detail?id=${wish.convertedPlanId}` });
       return;
     }
