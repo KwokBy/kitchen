@@ -1,17 +1,17 @@
 # 熹贵妃的小厨房 · 完整文档
 
-> 本文件由 `docs/setup.md`、`docs/api.md`、`docs/agent.md` 合并生成（2026-11-30），单独维护时改那三个文件。
+> 本文件由 `docs/setup.md`、`docs/api.md`、`docs/agent.md` 合并生成（2026-11-30）；单独维护时改那三个文件。
 
 ## 目录
 
-1. 启动与部署
-2. API
-3. 让 agent 操作数据（CLI · MCP · Skill）
+1. [启动与部署](#1-启动与部署)
+2. [API](#2-api)
+3. [让 agent 操作数据（CLI · MCP · Skill）](#3-让-agent-操作数据cli--mcp--skill)
 
 ---
 
 <!-- source: docs/setup.md -->
-## 启动与部署
+## 1. 启动与部署
 
 后端是 Go（`backend/`，net/http + pgx），数据存 PostgreSQL；小程序是原生微信小程序（`miniprogram/`）；`agent/` 是给 AI agent 用的 CLI / MCP。没有云开发、没有云托管。
 
@@ -31,8 +31,8 @@ docker-compose.yml   postgres + api + 对外 proxy（服务器用）
 ```bash
 createdb xiguifei_kitchen                       # 一次性
 cp backend/.env.example backend/.env           # 首次；把 DATABASE_URL 改成本地库，例如
-##   DATABASE_URL=postgres://<你的系统用户>@127.0.0.1:5432/xiguifei_kitchen
-##   WECHAT_APP_ID / WECHAT_APP_SECRET 用小程序的；JWT_SECRET 随机长字符串（本地与线上相同即可复用令牌）
+#   DATABASE_URL=postgres://<你的系统用户>@127.0.0.1:5432/xiguifei_kitchen
+#   WECHAT_APP_ID / WECHAT_APP_SECRET 用小程序的；JWT_SECRET 随机长字符串（本地与线上相同即可复用令牌）
 cd backend && go run .                         # 或 go build -o bin/xiguifei-kitchen-api . && ./bin/xiguifei-kitchen-api
 curl http://127.0.0.1:8787/healthz              # -> ok
 ```
@@ -102,7 +102,7 @@ deploy/release.sh         # 编译 linux/amd64 → 上传快照 → pg_dump 备�
 ### 5. 签发 agent 令牌
 
 ```bash
-## 在服务器上（容器里已有 JWT_SECRET）：
+# 在服务器上（容器里已有 JWT_SECRET）：
 docker exec xiguifei-kitchen-api-1 xiguifei-kitchen-api token -user <userId> -days 365
 ```
 
@@ -117,7 +117,7 @@ docker exec xiguifei-kitchen-api-1 xiguifei-kitchen-api token -user <userId> -da
 ---
 
 <!-- source: docs/api.md -->
-## API 文档
+## 2. API
 
 - 线上：`https://glup.top`；本地：`http://127.0.0.1:8787`
 - 全部 JSON；请求与响应字段都是 camelCase
@@ -237,11 +237,11 @@ docker exec xiguifei-kitchen-api-1 xiguifei-kitchen-api token -user <userId> -da
 ### curl 示例
 
 ```bash
-## 令牌：手机登录得到，或 docker exec xiguifei-kitchen-api-1 xiguifei-kitchen-api token -user <uuid>
+# 令牌：手机登录得到，或 docker exec xiguifei-kitchen-api-1 xiguifei-kitchen-api token -user <uuid>
 H="authorization: Bearer $TOKEN"
 curl -s -H "$H" https://glup.top/v1/kitchens
 curl -s -H "$H" https://glup.top/v1/kitchens/<kitchenId>/state
-## 写入：expectedRevision 必须等于刚才读到的 revision
+# 写入：expectedRevision 必须等于刚才读到的 revision
 curl -s -X PUT -H "$H" -H 'content-type: application/json' \
   -d "{\"expectedRevision\":$REV,\"data\":$(jq '.data' state.json)}" https://glup.top/v1/kitchens/<kitchenId>/state
 ```
@@ -251,7 +251,7 @@ curl -s -X PUT -H "$H" -H 'content-type: application/json' \
 ---
 
 <!-- source: docs/agent.md -->
-## 让 agent 操作厨房数据（CLI · MCP · Skill）
+## 3. 让 agent 操作数据（CLI · MCP · Skill）
 
 `agent/` 把「读写共享数据」封装成 44 个业务操作（`agent/ops.js`），**CLI** 和 **MCP** 共用同一份定义；两者都直接复用小程序的 `services/*`（校验、id 生成、动态记录与手机端完全一致），并通过同一个同步客户端做三方合并 + 版本 CAS 写入服务器。每次写操作：拉最新 → 修改 → 推送，几秒后同步到两位成员的手机。
 
@@ -267,7 +267,7 @@ skills/xiguifei-kitchen/SKILL.md   给 agent 看的用法指南
 ### 1. 签发令牌并配置
 
 ```bash
-## 数据令牌只能读写共享数据，不能改账号 / 厨房设置（服务器容器里已有 JWT_SECRET）
+# 数据令牌只能读写共享数据，不能改账号 / 厨房设置（服务器容器里已有 JWT_SECRET）
 ssh root@glup.top docker exec xiguifei-kitchen-api-1 xiguifei-kitchen-api token -user 48a5015e-deff-4298-a601-8710eba337e3 -days 365
 node agent/cli.js config --token <令牌> --kitchenId 535b3b83-16d1-46e7-92f4-ba00553fb75c --userId 48a5015e-deff-4298-a601-8710eba337e3
 node agent/cli.js overview        # 验证
