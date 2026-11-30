@@ -2,6 +2,8 @@ const { loadState, updateState } = require('../../services/store');
 const { formatDate } = require('../../utils/date');
 const { compareIngredients } = require('../../utils/ingredients');
 const { planDatesOf } = require('../../utils/schedule');
+const media = require('../../services/media');
+const { editedFields } = require('../../services/shared-data');
 
 Page({
   data: {
@@ -37,6 +39,7 @@ Page({
   onLoad(options) {
     const state = loadState();
     const dish = options.id ? state.dishes.find(item => item.id === options.id) : null;
+    this.originalDish = dish;
     const categoryIndex = dish ? Math.max(0, state.categories.indexOf(dish.category)) : 0;
     this.setData({
       dishId: dish ? dish.id : '',
@@ -56,9 +59,11 @@ Page({
       ingredientsText: dish ? dish.ingredients.join('\n') : '',
       inventory: state.inventory || []
     });
+    this.refreshImage();
     this.refreshIngredientChecks(this.data.ingredientsText);
     wx.setNavigationBarTitle({ title: this.data.title });
   },
+  refreshImage() { this.setData({ previewImage: media.displayImage(this.data.image) }); },
   onCategoryChange(event) { this.setData({ categoryIndex: Number(event.detail.value) }); },
   onPlanDateChange(event) { this.setData({ planDate: event.detail.value }); },
   clearPlanDate() { this.setData({ planDate: '' }); },
@@ -255,8 +260,8 @@ Page({
   persistImage(tempFilePath) {
     wx.saveFile({
       tempFilePath,
-      success: result => this.setData({ image: result.savedFilePath }),
-      fail: () => this.setData({ image: tempFilePath })
+      success: result => { this.setData({ image: result.savedFilePath }); this.refreshImage(); },
+      fail: () => { this.setData({ image: tempFilePath }); this.refreshImage(); }
     });
   },
   saveDish(event) {
@@ -275,11 +280,20 @@ Page({
       planDates: [...new Set([...this.data.planDates, this.data.planDate].filter(Boolean))].sort(),
       ingredients: values.ingredients.split('\n').map(item => item.trim()).filter(Boolean)
     };
-    updateState(state => {
-      const index = state.dishes.findIndex(item => item.id === dish.id);
-      if (index >= 0) state.dishes[index] = { ...state.dishes[index], ...dish };
-      else state.dishes.push(dish);
-    });
+    try {
+      updateState(state => {
+        const index = state.dishes.findIndex(item => item.id === dish.id);
+        if (this.data.dishId) {
+          const current = state.dishes[index];
+          const { planDates, ...fields } = dish;
+          const changes = editedFields(this.originalDish, current, fields);
+          state.dishes[index] = { ...current, ...changes, planDates: [...new Set([...planDatesOf(current), this.data.planDate].filter(Boolean))].sort() };
+        } else state.dishes.push(dish);
+      });
+    } catch (error) {
+      wx.showToast({ title: error.message, icon: 'none' });
+      return;
+    }
     wx.showToast({ title: this.data.dishId ? '菜已更新' : '菜已添加', icon: 'success' });
     setTimeout(() => wx.navigateBack(), 350);
   }

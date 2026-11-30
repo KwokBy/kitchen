@@ -1,3 +1,4 @@
+<sync-status bind:change="refresh" />
 <view class="page-shell plans-page">
   <view class="plans-heading">
     <text class="page-title">共同计划</text>
@@ -46,16 +47,10 @@
       <view class="type-chips">
         <view wx:for="{{typeOptions}}" wx:key="key" wx:for-item="option" class="chip {{createType === option.key ? 'is-active' : ''}}" data-type="{{option.key}}" bindtap="setCreateType">{{option.label}}</view>
       </view>
-      <block wx:if="{{!createUseTemplate}}">
       <text class="field-label">开始日期</text>
       <picker mode="date" value="{{startDate || today}}" bindchange="onStartDate"><view class="text-input picker-input">{{startDate || '选一个出发的日子'}}</view></picker>
       <text class="field-label">结束日期（可选）</text>
       <picker mode="date" start="{{startDate || today}}" value="{{endDate}}" bindchange="onEndDate"><view class="text-input picker-input">{{endDate || '一天就够'}}</view></picker>
-      </block>
-      <view wx:if="{{createType === 'travel'}}" class="template-row">
-        <view class="template-copy"><strong>复制「国庆新疆伊犁自驾」</strong><small>2026/9/24 - 10/5 · 12 天</small></view>
-        <switch checked="{{createUseTemplate}}" bindchange="toggleTemplate" color="#78907c" />
-      </view>
       <button class="primary-button" bindtap="confirmCreate">创建计划</button>
     </view>
   </view>

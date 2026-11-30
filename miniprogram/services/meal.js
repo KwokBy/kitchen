@@ -6,11 +6,13 @@ const { isDoneOn, markDishDone, unmarkDishDone, addPlanDate, removePlanDate } = 
 // 注意：计划日期会从当天移除（避免之后出现在「没做的菜」里），
 // 但菜本身仍会以「已做好」状态留在当日食谱中，不会消失。
 function completeMeal(state, dishes, date) {
+  const ids = new Set(dishes.map(dish => dish.id));
+  dishes = state.dishes.filter(dish => ids.has(dish.id) && !isDoneOn(dish, date));
   const now = new Date().toISOString();
   const result = consumeInventory(state.inventory, dishes, { usableOn: date });
   state.inventory = result.inventory;
   dishes.forEach(dish => {
-    state.history.unshift({ id: `h-${Date.now()}-${dish.id}`, dishId: dish.id, date, at: now });
+    state.history.unshift({ id: `h-${date}-${dish.id}`, dishId: dish.id, date, at: now });
     const storedDish = state.dishes.find(item => item.id === dish.id);
     if (!storedDish) return;
     markDishDone(storedDish, date);

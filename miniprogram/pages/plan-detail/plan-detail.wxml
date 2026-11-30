@@ -1,3 +1,4 @@
+<sync-status bind:change="refresh" />
 <view class="page-shell detail-page" wx:if="{{plan}}">
   <view class="detail-segments" wx:if="{{hasItinerary}}">
     <view class="detail-segment {{segment === 'overview' ? 'is-active' : ''}}" data-segment="overview" bindtap="setSegment">概览</view>
@@ -8,14 +9,6 @@
     <view class="detail-cover">
       <image src="{{plan.cover}}" mode="aspectFill" />
       <text class="detail-type-chip">{{plan.typeLabel}} · {{plan.statusLabel}}</text>
-    </view>
-
-    <view wx:if="{{plan.mapImage}}" class="detail-map paper-card">
-      <view class="detail-map-inner">
-        <image src="{{plan.mapImage}}" mode="aspectFill" />
-        <view wx:for="{{plan.mapCities}}" wx:key="name" class="map-city" style="left: {{item.x}}%; top: {{item.y}}%"><text>{{item.name}}</text></view>
-      </view>
-      <view class="detail-map-foot"><text>路线：{{plan.mapCities.length ? plan.mapCities[0].name + ' → ' + plan.mapCities[plan.mapCities.length - 1].name : '待定'}}</text><small>边走边补城市也是乐趣</small></view>
     </view>
 
     <view class="detail-head paper-card">

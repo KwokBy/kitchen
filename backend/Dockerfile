@@ -1,12 +1,11 @@
-FROM rust:1.96-bookworm AS builder
+FROM golang:1.23-alpine AS builder
 WORKDIR /app
-COPY Cargo.toml Cargo.lock* ./
-COPY src ./src
-COPY migrations ./migrations
-RUN cargo build --release -j 1
+COPY go.mod go.sum ./
+RUN go mod download
+COPY . .
+RUN CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/xiguifei-kitchen-api .
 
-FROM debian:bookworm-slim
-COPY --from=builder /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
-COPY --from=builder /app/target/release/xiguifei-kitchen-api /usr/local/bin/xiguifei-kitchen-api
+FROM alpine:3.20
+COPY --from=builder /out/xiguifei-kitchen-api /usr/local/bin/xiguifei-kitchen-api
 EXPOSE 8787
 CMD ["xiguifei-kitchen-api"]

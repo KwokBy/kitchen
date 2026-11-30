@@ -1,3 +1,4 @@
+<sync-status />
 <view class="page-shell editor-page">
   <text class="editor-title">{{title}}</text>
   <view wx:for="{{fields}}" wx:key="key" class="editor-field">

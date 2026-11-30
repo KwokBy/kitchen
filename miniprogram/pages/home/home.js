@@ -2,6 +2,7 @@ const { loadState } = require('../../services/store');
 const { formatDate } = require('../../utils/date');
 const { isPlannedOn, isDoneOn } = require('../../utils/schedule');
 const plansService = require('../../services/plans');
+const media = require('../../services/media');
 
 function greetingText(date) {
   const hour = date.getHours();
@@ -26,7 +27,7 @@ Page({
     const doneToday = state.dishes.filter(dish => !isPlannedOn(dish, today) && isDoneOn(dish, today));
     const doneCount = doneToday.length;
     const mealDishes = plannedToday.length ? plannedToday : doneToday;
-    const todayDishes = mealDishes.map(dish => ({ id: dish.id, name: dish.name, plateImage: `/assets/plates/${dish.plate || 'sage'}.png`, image: dish.image || '' }));
+    const todayDishes = mealDishes.map(dish => ({ id: dish.id, name: dish.name, plateImage: `/assets/plates/${dish.plate || 'sage'}.png`, image: media.displayImage(dish.image) }));
     const nextPlan = plansService.sortedPlans().find(plan => plan.status !== 'done') || null;
     let planCard = null;
     if (nextPlan) {

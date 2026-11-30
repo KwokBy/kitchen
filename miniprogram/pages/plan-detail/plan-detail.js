@@ -51,7 +51,10 @@ Page({
   },
   refresh() {
     const plan = plansService.getPlan(this.planId);
-    if (!plan) return;
+    if (!plan) {
+      this.setData({ plan: null, activeSheet: '' });
+      return;
+    }
     const progress = plansService.progressOf(plan);
     const modules = [
       { key: 'itinerary', label: '行程', value: plan.itinerary && plan.itinerary.length ? `${plan.itinerary.length} 天` : '还没有' },

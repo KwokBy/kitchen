@@ -66,13 +66,14 @@ test('从空计划维护行程，按日期排序，删除后天数连续', () =>
   expect(plans.getPlan(plan.id).itinerary).toEqual([]);
 });
 
-test('模板行程也可编辑，移除过时地图且不影响其他天', () => {
-  const template = plans.createPlan({ title: '副本', useXinjiangTemplate: true });
-  editing.saveEntry(template.id, 'itinerary', '1', { city: '北京' });
-  const updated = plans.getPlan(template.id);
+test('仅有 day 序号的旧行程可按序号编辑，补 id 且不影响其他天', () => {
+  const { buildSamplePlan } = require('../helpers/plan-fixture');
+  store.updateState(state => { state.plans = [buildSamplePlan()]; });
+  editing.saveEntry('plan-sample', 'itinerary', '1', { city: '北京' });
+  const updated = plans.getPlan('plan-sample');
   expect(updated.itinerary[0].city).toBe('北京');
-  expect(updated.itinerary).toHaveLength(12);
-  expect(updated.mapImage).toBeUndefined();
+  expect(updated.itinerary).toHaveLength(3);
+  expect(updated.itinerary[1]).toMatchObject({ day: 2, city: '海边小镇' });
   expect(updated.itinerary.every(item => item.id)).toBe(true);
 });
 

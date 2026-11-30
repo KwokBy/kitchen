@@ -1,3 +1,4 @@
+<sync-status bind:change="refresh" />
 <view class="page-shell home-page">
   <view class="home-heading">
     <view class="home-heading-copy">

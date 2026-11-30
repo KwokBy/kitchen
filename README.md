@@ -8,16 +8,16 @@
 - 厨房：今日 / 菜单 / 冰箱；菜品可新增、编辑、删除和安排日期，全部日期可回看已完成菜单。
 - 计划：可从空计划开始，维护标题、类型、日期、备注，以及行程、待办、物资、预订、预算、问卷和问题；支持删除计划。
 - 愿望：可新增、编辑、删除、标记归属并转为计划，全部视图保留无人标记的愿望。
-- 新疆行程是新建时显式选择的可编辑副本，不自动覆盖已有计划；普通生活计划不再自动植入搬家任务。
+- 计划不内置任何示例行程，一律从空计划开始，随时记录已经发生或即将发生的安排。
 - 冰箱：记录存货数量、到期时间，并优先提示快到期食材。
 - 我的：设置两个人的身份、菜品大类、新建厨房、分享或输入 6 位邀请码。
-- 后端：Rust API 负责微信登录、共享厨房和成员关系；数据存 PostgreSQL。
+- 后端：Go API 负责微信登录、共享厨房和成员关系，并把菜品、计划等共享数据同步到 PostgreSQL。
 
 ## 技术结构
 
 ```text
 miniprogram/   原生微信小程序
-backend/       Rust + Axum + SQLx API
+backend/       Go API（net/http + pgx）
 docker-compose.yml
 ```
 
@@ -28,7 +28,8 @@ docker-compose.yml
 npm install          # 安装 jest 与 miniprogram-automator
 npm run test:unit    # 单元测试：工具函数 / services / 编辑及迁移回归
 npm run test:e2e     # E2E：驱动微信开发者工具验证页面和增删改流程
-cargo test --manifest-path backend/Cargo.toml
+go test ./backend          # 后端单元测试：快照校验 / 图片校验 / 迁移布局
+npm run test:backend       # 后端集成测试：启动 Go 服务，在本地 PostgreSQL 验证同步、冲突与图片
 psql -d postgres -f tests/backend/notifications-migration.sql # 仅本地测试库，事务结束回滚
 ```
 E2E 依赖本机微信开发者工具已登录并开启服务端口（CLI 可用）。测试会在系统临时目录创建独立游客项目，使用本地模式与测试数据，不写入正式 AppID 的缓存；截图目录会打印在测试输出中。
@@ -39,7 +40,7 @@ E2E 依赖本机微信开发者工具已登录并开启服务端口（CLI 可用
 3. `miniprogram/config/env.js` 保持 `backendMode: 'local'`。
 4. 编译即可。此模式的数据只保存在开发者工具本地缓存中，方便先确认交互和视觉。
 
-## 启动 Rust 后端
+## 启动 Go 后端
 
 先创建配置：
 
@@ -59,7 +60,7 @@ docker compose up --build
 
 ```bash
 cd backend
-cargo run
+go run .
 ```
 
 检查服务：
@@ -92,10 +93,10 @@ module.exports = {
 - `POST /v1/kitchens`：创建厨房并生成邀请码。
 - `POST /v1/kitchens/join`：通过邀请码加入厨房。
 
-菜品（含图片路径）、菜单、冰箱、菜篮子、计划、愿望和动态均保存在当前设备的 `wx` 本地缓存中，尚未同步到共享数据库。绑定同一厨房不会自动同步这些数据；服务器目前没有菜品查询或配图写入接口，不能通过修改数据库为手机端菜品直接补图。
+菜品（含图片路径）、菜单、冰箱、菜篮子、计划、愿望和动态默认保存在当前设备的 `wx` 本地缓存中；连接后端后通过 `GET/PUT /v1/kitchens/{id}/state` 在成员之间同步，首次连接时由用户选择「导入本机数据」或「使用服务器数据」。
 
 ## 发布注意
 
-Git 推送不等于微信小程序发布或后端部署。计划提醒依赖后端部署并运行 `0006_plan_reminders.sql` 迁移，放宽 `kitchen_notifications.kind` 的合法值；服务启动时 SQLx 自动执行迁移。发布前应备份数据库，并验证成员间提醒与微信订阅推送。
+Git 推送不等于微信小程序发布或后端部署。数据库迁移由服务启动时自动执行（沿用 SQLx 的 `_sqlx_migrations` 表记录版本），发布前应备份数据库，并验证成员间提醒、微信订阅推送与共享数据同步。
 
 本轮功能检查、验证边界与剩余事项见 [docs/release-review.md](docs/release-review.md)。

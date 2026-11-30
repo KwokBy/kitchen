@@ -1,6 +1,7 @@
 const { loadState, updateState } = require('../../services/store');
 const { formatDate, addDays, dateChoices } = require('../../utils/date');
 const { buildDailyBaskets } = require('../../utils/ingredients');
+const { editedFields } = require('../../services/shared-data');
 
 function status(expiryDate) {
   const today = new Date(`${formatDate(new Date())}T00:00:00`);
@@ -41,6 +42,7 @@ Component({
     editStock(event) {
       const item = this.data.items.find(entry => entry.id === event.currentTarget.dataset.id);
       if (!item) return;
+      this.originalStock = item;
       this.setTabHidden(true);
       this.setData({ showEditor: true, editingStockId: item.id, stockName: item.name, stockQuantity: item.quantity, defaultExpiry: item.expiryDate });
     },
@@ -53,12 +55,20 @@ Component({
         wx.showToast({ title: '把存货信息填完整', icon: 'none' });
         return;
       }
-      updateState(state => {
-        const stock = { id: this.data.editingStockId || `s-${Date.now()}`, name: name.trim(), quantity: quantity.trim(), expiryDate };
-        const index = state.inventory.findIndex(item => item.id === stock.id);
-        if (index >= 0) state.inventory[index] = stock;
-        else state.inventory.push(stock);
-      });
+      try {
+        updateState(state => {
+          const stock = { id: this.data.editingStockId || `s-${Date.now()}`, name: name.trim(), quantity: quantity.trim(), expiryDate };
+          const index = state.inventory.findIndex(item => item.id === stock.id);
+          if (this.data.editingStockId) {
+            const current = state.inventory[index];
+            const changes = editedFields(this.originalStock, current, stock);
+            state.inventory[index] = { ...current, ...changes };
+          } else state.inventory.push(stock);
+        });
+      } catch (error) {
+        wx.showToast({ title: error.message, icon: 'none' });
+        return;
+      }
       this.setTabHidden(false);
       this.setData({ showEditor: false });
       this.refresh();

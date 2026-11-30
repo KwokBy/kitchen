@@ -17,7 +17,7 @@ const TYPE_OPTIONS = [
 ];
 
 Page({
-  data: { filters: TYPE_FILTERS, typeOptions: TYPE_OPTIONS, filter: 'all', planCards: [], wishCount: 0, showCreate: false, createTitle: '', createType: 'travel', createUseTemplate: false, startDate: '', endDate: '', minDate: '', today: '' },
+  data: { filters: TYPE_FILTERS, typeOptions: TYPE_OPTIONS, filter: 'all', planCards: [], wishCount: 0, showCreate: false, createTitle: '', createType: 'travel', startDate: '', endDate: '', minDate: '', today: '' },
   onShow() {
     if (this.getTabBar && this.getTabBar()) this.getTabBar().setData({ selected: 2, hidden: false });
     this.refresh();
@@ -52,7 +52,7 @@ Page({
   goWishlist() { wx.navigateTo({ url: '/pages/wishlist/wishlist' }); },
   openPlan(event) { wx.navigateTo({ url: `/pages/plan-detail/plan-detail?id=${event.currentTarget.dataset.id}` }); },
   openCreate() {
-    this.setData({ showCreate: true, createTitle: '', createType: 'travel', createUseTemplate: false, startDate: '', endDate: '' });
+    this.setData({ showCreate: true, createTitle: '', createType: 'travel', startDate: '', endDate: '' });
     getApp().setTabBarHidden(true);
   },
   closeCreate() {
@@ -60,8 +60,7 @@ Page({
     getApp().setTabBarHidden(false);
   },
   noop() {},
-  setCreateType(event) { this.setData({ createType: event.currentTarget.dataset.type, createUseTemplate: false }); },
-  toggleTemplate() { this.setData({ createUseTemplate: !this.data.createUseTemplate }); },
+  setCreateType(event) { this.setData({ createType: event.currentTarget.dataset.type }); },
   onStartDate(event) {
     const startDate = event.detail.value;
     const endDate = this.data.endDate && this.data.endDate >= startDate ? this.data.endDate : '';
@@ -70,14 +69,14 @@ Page({
   onEndDate(event) { this.setData({ endDate: event.detail.value }); },
   onCreateTitle(event) { this.setData({ createTitle: event.detail.value }); },
   async confirmCreate() {
-    const { createTitle, createType, createUseTemplate, startDate, endDate } = this.data;
+    const { createTitle, createType, startDate, endDate } = this.data;
     if (!createTitle.trim()) {
       wx.showToast({ title: '先给计划起个名字', icon: 'none' });
       return;
     }
     let plan;
     try {
-      plan = plansService.createPlan({ title: createTitle, type: createType, startDate: createUseTemplate ? '' : startDate, endDate: createUseTemplate ? '' : endDate, useXinjiangTemplate: createType === 'travel' && createUseTemplate });
+      plan = plansService.createPlan({ title: createTitle, type: createType, startDate, endDate });
     } catch (error) {
       wx.showToast({ title: error.message || '创建失败', icon: 'none' });
       return;

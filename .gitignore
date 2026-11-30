@@ -4,4 +4,4 @@ project.private.config.json
 .DS_Store
 *.log
 backend/.env
-backend/target/
+backend/bin/

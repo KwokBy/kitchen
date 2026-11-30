@@ -84,37 +84,30 @@ function recentActivities(limit = 5) {
   return (loadState().activities || []).slice(0, limit);
 }
 
-function createPlan({ title, type, startDate, endDate, note, useXinjiangTemplate }) {
+function createPlan({ title, type, startDate, endDate, note }) {
   if (!title || !title.trim()) throw new Error('先给计划起个名字');
   const cleanTitle = title.trim();
   const planType = TYPE_LABELS[type] ? type : 'custom';
   const fields = validateFields('plan', { title: cleanTitle, type: planType, startDate, endDate, note });
   const id = `plan-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
-  let newPlan;
-  if (useXinjiangTemplate) {
-    const template = require('../data/plan-template').buildXinjiangPlan();
-    // A template is an explicit copy of the original trip; custom plans start empty.
-    newPlan = { ...template, id, title: cleanTitle, note: note == null ? template.note : fields.note };
-  } else {
-    newPlan = {
-      id,
-      type: planType,
-      typeLabel: TYPE_LABELS[planType] || '自定义',
-      title: cleanTitle,
-      note: (note || '').trim(),
-      cover: TYPE_COVERS[planType] || TYPE_COVERS.custom,
-      startDate: fields.startDate,
-      endDate: endDate || '',
-      status: 'active',
-      statusLabel: '进行中',
-      todos: [],
-      checklist: [],
-      bookings: [],
-      itinerary: [],
-      forms: [],
-      budget: { total: 0, entries: [] }
-    };
-  }
+  const newPlan = {
+    id,
+    type: planType,
+    typeLabel: TYPE_LABELS[planType] || '自定义',
+    title: cleanTitle,
+    note: (note || '').trim(),
+    cover: TYPE_COVERS[planType] || TYPE_COVERS.custom,
+    startDate: fields.startDate,
+    endDate: endDate || '',
+    status: 'active',
+    statusLabel: '进行中',
+    todos: [],
+    checklist: [],
+    bookings: [],
+    itinerary: [],
+    forms: [],
+    budget: { total: 0, entries: [] }
+  };
   updateState(state => {
     state.plans.unshift(newPlan);
     state.activities = state.activities || [];

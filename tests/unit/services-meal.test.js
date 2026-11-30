@@ -113,6 +113,15 @@ describe('services/meal 完成一顿饭', () => {
     expect(state.history[0].date).toBe('2026-09-07');
   });
 
+  test('重复确认同一顿饭不重复扣库存或生成记录', () => {
+    const state = store.loadState();
+    const pending = [{ ...state.dishes[0] }];
+    meal.completeMeal(state, pending, TODAY);
+    meal.completeMeal(state, pending, TODAY);
+    expect(state.history).toHaveLength(1);
+    expect(state.inventory.find(item => item.name === '鸡蛋').quantity).toBe('3个');
+  });
+
   test('undoMeal 对未完成或未知菜是安全的 no-op', () => {
     const state = store.loadState();
     meal.undoMeal(state, ['not-exist'], TODAY);

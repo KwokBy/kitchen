@@ -3,7 +3,7 @@ const os = require('os');
 const path = require('path');
 const automator = require('miniprogram-automator');
 const { createDefaults } = require('../../miniprogram/data/defaults');
-const { buildXinjiangPlan, buildWishes } = require('../../miniprogram/data/plan-template');
+const { buildSamplePlan, buildWishes } = require('../helpers/plan-fixture');
 
 const ROOT = path.resolve(__dirname, '../..');
 const CLI_PATH = '/Applications/wechatwebdevtools.app/Contents/MacOS/cli';
@@ -24,16 +24,22 @@ beforeAll(async () => {
   screenshots = path.join(projectPath, 'screenshots');
   fs.mkdirSync(screenshots);
   miniProgram = await automator.launch({ cliPath: CLI_PATH, projectPath, port: 9430, timeout: 60000, trustProject: true });
-  miniProgram.on('exception', error => errors.push(error));
-  const initialPage = await miniProgram.reLaunch('/pages/home/home');
-  await initialPage.waitFor(1500);
+  miniProgram.on('exception', error => { errors.push(error); console.error('Mini program exception:', error); });
+  // Automation can connect before the app's first page has finished compiling.
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const ready = await miniProgram.evaluate(() => !!getApp() && getCurrentPages().length > 0);
+    if (ready) break;
+    await new Promise(resolve => setTimeout(resolve, 500));
+  }
+  await new Promise(resolve => setTimeout(resolve, 2000));
   await miniProgram.mockWxMethod('showModal', { confirm: true, cancel: false });
   console.log(`E2E screenshots: ${screenshots}`);
 }, 90000);
 
 beforeEach(async () => {
+  console.log(`E2E: ${expect.getState().currentTestName}`);
   const state = createDefaults();
-  state.plans = [buildXinjiangPlan()];
+  state.plans = [buildSamplePlan()];
   state.wishes = buildWishes();
   state.dishes[0].doneDates = ['2026-10-01'];
   await miniProgram.callWxMethod('setStorageSync', 'xiguifei-kitchen-v1', state);
@@ -105,7 +111,7 @@ test('菜单全部日期打开历史，完成记录仍可见', async () => {
 });
 
 test('计划标题、日期、备注编辑并保存，页面显示更新', async () => {
-  let page = await open('/pages/plan-detail/plan-detail?id=plan-xinjiang');
+  let page = await open('/pages/plan-detail/plan-detail?id=plan-sample');
   expect((await page.$$('.module-cell')).length).toBe(6);
   await tap(page, '[data-kind="plan"]');
   page = await current();
@@ -158,7 +164,7 @@ test('普通新计划从空行程、空问卷新增内容并可删除', async ()
 
 test('预订、待办、物资、预算可编辑，弹层布局渲染', async () => {
   for (const kind of ['bookings', 'todos', 'checklist', 'budget']) {
-    let page = await open('/pages/plan-detail/plan-detail?id=plan-xinjiang');
+    let page = await open('/pages/plan-detail/plan-detail?id=plan-sample');
     await tap(page, `[data-key="${kind}"]`);
     if (kind === 'budget') {
       const inputs = await page.$$('.add-row input');
@@ -195,7 +201,7 @@ test('愿望可编辑，全部视图展示无人喜欢的愿望', async () => {
 });
 
 test('删除计划前确认，取消不删除，确认后保留愿望并释放关联', async () => {
-  let page = await open('/pages/plan-detail/plan-detail?id=plan-xinjiang');
+  let page = await open('/pages/plan-detail/plan-detail?id=plan-sample');
   await miniProgram.mockWxMethod('showModal', { confirm: false, cancel: true });
   await tap(page, '.danger-action');
   let state = await miniProgram.callWxMethod('getStorageSync', 'xiguifei-kitchen-v1');

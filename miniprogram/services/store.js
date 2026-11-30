@@ -1,6 +1,7 @@
 const { createDefaults } = require('../data/defaults');
 
 const STORAGE_KEY = 'xiguifei-kitchen-v1';
+const listeners = new Set();
 
 function loadState() {
   let saved = wx.getStorageSync(STORAGE_KEY);
@@ -33,9 +34,15 @@ function loadState() {
   return saved;
 }
 
-function saveState(state) {
+function saveState(state, { silent = false } = {}) {
   wx.setStorageSync(STORAGE_KEY, state);
+  if (!silent) listeners.forEach(listener => listener());
   return state;
+}
+
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
 }
 
 function updateState(mutator) {
@@ -44,4 +51,4 @@ function updateState(mutator) {
   return saveState(state);
 }
 
-module.exports = { loadState, saveState, updateState };
+module.exports = { loadState, saveState, updateState, subscribe };

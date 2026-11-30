@@ -8,8 +8,8 @@ function setup(seed = true) {
   const store = freshRequire(STORE_PATH, wxMock);
   const plans = freshRequire(PLANS_PATH, wxMock);
   if (seed) {
-    const { buildXinjiangPlan, buildWishes } = require('../../miniprogram/data/plan-template');
-    store.updateState(state => { state.plans = [buildXinjiangPlan()]; state.wishes = buildWishes(); });
+    const { buildSamplePlan, buildWishes } = require('../helpers/plan-fixture');
+    store.updateState(state => { state.plans = [buildSamplePlan()]; state.wishes = buildWishes(); });
   }
   return { wxMock, store, plans };
 }
@@ -104,14 +104,17 @@ describe('services/plans · 计划', () => {
     expect(plans.sortedPlans().map(plan => plan.id)).toEqual(['p-active', 'p-draft', 'p-done']);
   });
 
-  test('createPlan 校验标题、显式复制新疆模板、普通计划为空' , () => {
+  test('createPlan 校验标题，新计划一律从空开始', () => {
     const { store, plans } = setup();
     expect(() => plans.createPlan({ title: '  ' })).toThrow('先给计划起个名字');
 
-    const fromTemplate = plans.createPlan({ title: '环游新疆', useXinjiangTemplate: true });
-    expect(fromTemplate.title).toBe('环游新疆');
-    expect(fromTemplate.itinerary).toHaveLength(12);
-    expect(fromTemplate.id).not.toBe('plan-xinjiang');
+    const travel = plans.createPlan({ title: ' 周末去看海 ', type: 'travel', startDate: '2026-12-05', endDate: '2026-12-06' });
+    expect(travel.title).toBe('周末去看海');
+    expect(travel.typeLabel).toBe('旅行');
+    expect(travel.startDate).toBe('2026-12-05');
+    expect(travel.endDate).toBe('2026-12-06');
+    expect([travel.todos, travel.checklist, travel.bookings, travel.itinerary, travel.forms]).toEqual([[], [], [], [], []]);
+    expect(travel.id).not.toBe('plan-sample');
 
     const lifePlan = plans.createPlan({ title: '搬家', type: 'life' });
     expect(lifePlan.checklist).toEqual([]);
@@ -122,16 +125,16 @@ describe('services/plans · 计划', () => {
 
   test('toggleTodo / toggleChecklistItem / toggleBookingStatus / saveFormAnswer', () => {
     const { plans, store } = setup();
-    const plan = plans.getPlan('plan-xinjiang');
+    const plan = plans.getPlan('plan-sample');
     const todo = plan.todos[0];
     const item = plan.checklist[0];
     const booking = plan.bookings.find(entry => entry.status === 'pending') || plan.bookings[0];
 
-    plans.toggleTodo('plan-xinjiang', todo.id);
-    plans.toggleChecklistItem('plan-xinjiang', item.id);
-    plans.toggleBookingStatus('plan-xinjiang', booking.id);
+    plans.toggleTodo('plan-sample', todo.id);
+    plans.toggleChecklistItem('plan-sample', item.id);
+    plans.toggleBookingStatus('plan-sample', booking.id);
 
-    const after = plans.getPlan('plan-xinjiang');
+    const after = plans.getPlan('plan-sample');
     expect(after.todos.find(entry => entry.id === todo.id).done).toBe(!todo.done);
     expect(after.checklist.find(entry => entry.id === item.id).packed).toBe(!item.packed);
     const afterBooking = after.bookings.find(entry => entry.id === booking.id);
@@ -145,15 +148,15 @@ describe('services/plans · 计划', () => {
 
     const form = after.forms[0];
     const question = form.questions[0];
-    plans.saveFormAnswer('plan-xinjiang', form.id, question.id, '想要');
-    const savedForm = plans.getPlan('plan-xinjiang').forms.find(entry => entry.id === form.id);
+    plans.saveFormAnswer('plan-sample', form.id, question.id, '想要');
+    const savedForm = plans.getPlan('plan-sample').forms.find(entry => entry.id === form.id);
     expect(savedForm.questions.find(entry => entry.id === question.id).answer).toBe('想要');
     expect(savedForm.updatedAt).toBeTruthy();
   });
 
   test('预算条目新增与勾选', () => {
     const { plans } = setup();
-    const plan = plans.getPlan('plan-xinjiang');
+    const plan = plans.getPlan('plan-sample');
     const before = plan.budget.entries.length;
     plans.addBudgetEntry(plan.id, ' 气油费 ', '300');
     plans.addBudgetEntry(plan.id, '', '100');
@@ -169,7 +172,7 @@ describe('services/plans · 计划', () => {
 
   test('预算总额随增删重算', () => {
     const { plans } = setup();
-    const plan = plans.getPlan('plan-xinjiang');
+    const plan = plans.getPlan('plan-sample');
     plans.addBudgetEntry(plan.id, '气油费', '300');
     plans.addBudgetEntry(plan.id, '门票', '200');
     expect(plans.getPlan(plan.id).budget.total).toBe(500);
@@ -182,10 +185,10 @@ describe('services/plans · 计划', () => {
 
   test('预订可新增（含金额）与删除', () => {
     const { plans } = setup();
-    expect(() => plans.addBooking('plan-xinjiang', {})).toThrow('先写预订名称');
-    plans.addBooking('plan-xinjiang', { title: ' 乌市第一晚酒店 ', date: '2026-09-24', amount: '420' });
-    plans.addBooking('plan-xinjiang', { title: '不确定金额的门票', date: '' });
-    const plan = plans.getPlan('plan-xinjiang');
+    expect(() => plans.addBooking('plan-sample', {})).toThrow('先写预订名称');
+    plans.addBooking('plan-sample', { title: ' 乌市第一晚酒店 ', date: '2026-09-24', amount: '420' });
+    plans.addBooking('plan-sample', { title: '不确定金额的门票', date: '' });
+    const plan = plans.getPlan('plan-sample');
     const added = plan.bookings[plan.bookings.length - 2];
     expect(added.title).toBe('乌市第一晚酒店');
     expect(added.date).toBe('2026-09-24');
@@ -193,40 +196,40 @@ describe('services/plans · 计划', () => {
     expect(added.status).toBe('pending');
     const noAmount = plan.bookings[plan.bookings.length - 1];
     expect(noAmount.amount).toBe(0);
-    plans.removeBooking('plan-xinjiang', added.id);
-    expect(plans.getPlan('plan-xinjiang').bookings.some(entry => entry.id === added.id)).toBe(false);
+    plans.removeBooking('plan-sample', added.id);
+    expect(plans.getPlan('plan-sample').bookings.some(entry => entry.id === added.id)).toBe(false);
   });
 
   test('待办可新增与删除', () => {
     const { plans } = setup();
-    expect(() => plans.addTodo('plan-xinjiang', {})).toThrow('先写待办内容');
-    plans.addTodo('plan-xinjiang', { title: ' 订 9/29 的住宿 ', owner: 'partner', dueDate: '2026-09-10' });
-    const plan = plans.getPlan('plan-xinjiang');
+    expect(() => plans.addTodo('plan-sample', {})).toThrow('先写待办内容');
+    plans.addTodo('plan-sample', { title: ' 订 9/29 的住宿 ', owner: 'partner', dueDate: '2026-09-10' });
+    const plan = plans.getPlan('plan-sample');
     const added = plan.todos[plan.todos.length - 1];
     expect(added.title).toBe('订 9/29 的住宿');
     expect(added.owner).toBe('partner');
     expect(added.dueDate).toBe('2026-09-10');
     expect(added.done).toBe(false);
-    plans.addTodo('plan-xinjiang', { title: '不限期的事' });
-    const afterSecond = plans.getPlan('plan-xinjiang');
+    plans.addTodo('plan-sample', { title: '不限期的事' });
+    const afterSecond = plans.getPlan('plan-sample');
     expect(afterSecond.todos[afterSecond.todos.length - 1].dueDate).toBe('');
-    plans.removeTodo('plan-xinjiang', added.id);
-    expect(plans.getPlan('plan-xinjiang').todos.some(entry => entry.id === added.id)).toBe(false);
+    plans.removeTodo('plan-sample', added.id);
+    expect(plans.getPlan('plan-sample').todos.some(entry => entry.id === added.id)).toBe(false);
   });
 
   test('物资条目可删除', () => {
     const { plans } = setup();
-    const item = plans.getPlan('plan-xinjiang').checklist[0];
-    plans.removeChecklistItem('plan-xinjiang', item.id);
-    expect(plans.getPlan('plan-xinjiang').checklist.some(entry => entry.id === item.id)).toBe(false);
+    const item = plans.getPlan('plan-sample').checklist[0];
+    plans.removeChecklistItem('plan-sample', item.id);
+    expect(plans.getPlan('plan-sample').checklist.some(entry => entry.id === item.id)).toBe(false);
   });
 
   test('markPlanDone 在完成与重新打开之间切换', () => {
     const { plans } = setup();
-    plans.markPlanDone('plan-xinjiang');
-    expect(plans.getPlan('plan-xinjiang').status).toBe('done');
-    plans.markPlanDone('plan-xinjiang');
-    expect(plans.getPlan('plan-xinjiang').status).toBe('active');
+    plans.markPlanDone('plan-sample');
+    expect(plans.getPlan('plan-sample').status).toBe('done');
+    plans.markPlanDone('plan-sample');
+    expect(plans.getPlan('plan-sample').status).toBe('active');
   });
 });
 

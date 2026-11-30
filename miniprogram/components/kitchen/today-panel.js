@@ -4,10 +4,11 @@ const { planDatesOf, isPlannedOn, addPlanDate, removePlanDate, isDoneOn } = requ
 const mealService = require('../../services/meal');
 const notificationsService = require('../../services/notifications');
 const kitchenService = require('../../services/kitchen');
+const media = require('../../services/media');
 
 function withPlate(dish) {
   const plate = dish.plate || 'sage';
-  return { ...dish, plate, plateImage: `/assets/plates/${plate}.png` };
+  return { ...dish, image: media.displayImage(dish.image), plate, plateImage: `/assets/plates/${plate}.png` };
 }
 
 function dateLabel(date) {

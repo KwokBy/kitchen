@@ -1,9 +1,13 @@
 const { loadState, updateState } = require('../../services/store');
 const kitchenService = require('../../services/kitchen');
+const sync = require('../../services/sync');
 
 Page({
   data: { state: {}, members: [], isKitchenOwner: false, activeTab: 'kitchen', showCreate: false, joinCode: '', showWechatProfile: false, draftAvatarUrl: '', draftNickname: '' },
-  onLoad(options) { if (options.invite) this.setData({ joinCode: options.invite.toUpperCase(), activeTab: 'kitchen' }); },
+  onLoad(options) {
+    if (options.invite) this.setData({ joinCode: options.invite.toUpperCase(), activeTab: 'kitchen' });
+    this.unsubscribeSync = sync.getClient().subscribe(() => this.setData({ syncStatus: sync.getClient().getStatus() }));
+  },
   onShow() {
     if (this.getTabBar && this.getTabBar()) this.getTabBar().setData({ selected: 3 });
     this.refresh();
@@ -30,7 +34,7 @@ Page({
         roleText: member.role === 'owner' ? (kitchen.ownerRoleName || '做饭主力') : (kitchen.memberRoleName || '点菜主力')
       };
     });
-    this.setData({ state, members, isKitchenOwner: !!kitchen && kitchen.role === 'owner' });
+    this.setData({ state, members, isKitchenOwner: !!kitchen && kitchen.role === 'owner', syncStatus: sync.getClient().getStatus() });
   },
   async syncKitchen() {
     if (!this.data.state.identity || !this.data.state.identity.bound) return;
@@ -64,7 +68,38 @@ Page({
     });
   },
   closeWechatProfile() { this.setTabHidden(false); this.setData({ showWechatProfile: false }); },
-  onUnload() { this.setTabHidden(false); },
+  onUnload() { this.setTabHidden(false); if (this.unsubscribeSync) this.unsubscribeSync(); },
+  retrySync() { sync.getClient().syncNow(); },
+  connectData(event) {
+    const strategy = event.currentTarget.dataset.strategy;
+    wx.showModal({
+      title: strategy === 'import' ? '合并本机数据到厨房？' : '使用服务器数据？',
+      content: strategy === 'import' ? '服务器已有内容会保留。本机同编号但内容不同的条目会作为副本添加，两位成员都能看到。' : '本机旧数据会先备份，再显示服务器内容。尚未上传的照片仍需保留在这台设备。',
+      success: async ({ confirm }) => {
+        if (!confirm) return;
+        try { await sync.getClient().connect(strategy); this.refresh(); }
+        catch (error) { wx.showToast({ title: error.message || '连接失败，请重试', icon: 'none' }); }
+      }
+    });
+  },
+  resolveSync(event) {
+    const preference = event.currentTarget.dataset.preference;
+    const revision = this.data.syncStatus.revision;
+    wx.showModal({
+      title: preference === 'local' ? '冲突项采用本机修改？' : '冲突项采用服务器修改？',
+      content: '仅选择发生冲突的字段，不冲突的修改会合并。选择前会备份两端数据。',
+      success: ({ confirm }) => { if (confirm) sync.getClient().syncNow(preference, revision); }
+    });
+  },
+  importLocalBackup() {
+    wx.showModal({ title: '合并旧数据备份？', content: '将备份中的菜品、计划等添加到当前厨房。服务器内容不会被覆盖，同编号不同内容会保留为副本。',
+      success: async ({ confirm }) => {
+        if (!confirm) return;
+        try { await sync.getClient().importBackup(); this.refresh(); }
+        catch (error) { wx.showToast({ title: error.message || '导入失败', icon: 'none' }); }
+      }
+    });
+  },
   noop() {},
   onChooseAvatar(event) {
     const tempFilePath = event.detail.avatarUrl;

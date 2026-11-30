@@ -2,6 +2,7 @@ const { loadState, updateState } = require('../../services/store');
 const { formatDate, dateChoices } = require('../../utils/date');
 const { planDatesOf, isPlannedOn, isDoneOn, doneDatesOf, addPlanDate, removePlanDate } = require('../../utils/schedule');
 const notifications = require('../../services/notifications');
+const media = require('../../services/media');
 
 const WEEKDAY_LABELS = ['日', '一', '二', '三', '四', '五', '六'];
 
@@ -12,7 +13,7 @@ function withWishText(dish) {
   const wishText = me && partner ? '我和她都想吃' : me ? '我想吃' : '她想吃';
   const plate = dish.plate || 'sage';
   const planDates = planDatesOf(dish);
-  return { ...dish, planDates, plate, plateImage: `/assets/plates/${plate}.png`, wishText };
+  return { ...dish, image: media.displayImage(dish.image), planDates, plate, plateImage: `/assets/plates/${plate}.png`, wishText };
 }
 
 Component({
@@ -59,6 +60,8 @@ Component({
       const weekDays = dateOptions.map(day => ({ ...day, dateText: day.value.slice(5).replace('-', '/'), dishes: dishes.filter(dish => isPlannedOn(dish, day.value)) }));
       const plannedCount = dishes.filter(dish => dateOptions.some(day => isPlannedOn(dish, day.value))).length;
       this.setData({ dishes, selectedIndex, selectedDish, dateOptions, weekDays, plannedCount });
+      if (this.data.showAllDays) this.setData({ allDays: this.buildAllDays() });
+      if (this.data.showDay) this.setData({ activeDay: this.buildDayCard(this.data.activeDay.value) });
     },
     selectDish(event) {
       const selectedIndex = Number(event.currentTarget.dataset.index);

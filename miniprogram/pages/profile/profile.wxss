@@ -1,4 +1,9 @@
 .profile-page { padding-bottom: 190rpx; }
+.sync-settings { display: flex; flex-direction: column; gap: 14rpx; margin-top: 24rpx; padding: 24rpx 0; border-top: 1rpx solid var(--line); border-bottom: 1rpx solid var(--line); font-size: 24rpx; }
+.sync-title { font-size: 28rpx; font-weight: 600; }
+.sync-error { color: #992e34; overflow-wrap: anywhere; }
+.sync-buttons { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12rpx; }
+.sync-settings button { width: 100%; min-width: 0; margin: 0; padding: 18rpx 12rpx; border-radius: 12rpx; color: #fff; background: #315e39; font-size: 24rpx; line-height: 1.5; }
 .account-card { display: grid; grid-template-columns: 92rpx minmax(0, 1fr) auto; align-items: center; gap: 18rpx; margin-top: 28rpx; padding: 24rpx; border: 2rpx solid rgba(216,93,63,.18); border-radius: 34rpx; background: rgba(255,248,235,.72); box-shadow: 0 14rpx 30rpx rgba(57,67,55,.07); }
 .account-card.is-bound { border-color: rgba(120,144,124,.2); background: rgba(255,255,255,.48); }
 .account-avatar, .account-avatar image { width: 86rpx; height: 86rpx; border-radius: 50%; }

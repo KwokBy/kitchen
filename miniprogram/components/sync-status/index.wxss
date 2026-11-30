@@ -1,0 +1,5 @@
+.sync-status { display: flex; align-items: center; justify-content: space-between; gap: 16rpx; padding: 14rpx 24rpx; background: #e8f0e9; color: #315e39; font-size: 22rpx; line-height: 1.5; }
+.sync-status > text:first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.sync-status.error, .sync-status.conflict, .sync-status.auth { color: #992e34; background: #f8e9ea; }
+.sync-status.pending, .sync-status.migration, .sync-status.unbound { color: #675117; background: #f5efd9; }
+.sync-action { flex-shrink: 0; font-weight: 600; }

@@ -39,9 +39,6 @@ function refreshDerived(plan, kind, formId) {
       if (!item.id) item.id = newId();
       item.day = index + 1;
     });
-    // The bundled map is specific to the template route, not user-edited trips.
-    delete plan.mapImage;
-    delete plan.mapCities;
   }
   if (kind === 'questions') plan.forms.find(item => item.id === formId).updatedAt = formatDate(new Date());
 }

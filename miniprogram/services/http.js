@@ -8,6 +8,7 @@ function request(path, options = {}) {
       url: `${app.globalData.apiBaseUrl}${path}`,
       method: options.method || 'GET',
       data: options.data,
+      timeout: 15000,
       header: {
         'content-type': 'application/json',
         ...(token ? { authorization: `Bearer ${token}` } : {})
@@ -17,7 +18,9 @@ function request(path, options = {}) {
           resolve(response.data);
           return;
         }
-        reject(new Error(response.data && response.data.message ? response.data.message : `请求失败（${response.statusCode}）`));
+        const error = new Error(response.data && response.data.message ? response.data.message : `请求失败（${response.statusCode}）`);
+        error.statusCode = response.statusCode;
+        reject(error);
       },
       fail: reject
     });

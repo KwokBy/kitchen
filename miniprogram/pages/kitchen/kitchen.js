@@ -10,6 +10,12 @@ Page({
   onShow() {
     if (this.getTabBar && this.getTabBar()) this.getTabBar().setData({ selected: 1, hidden: false });
   },
+  refreshSharedData() {
+    ['today-panel', 'menu-panel', 'fridge-panel'].forEach(id => {
+      const panel = this.selectComponent(`#${id}`);
+      if (panel && panel.refreshOnActive) panel.refreshOnActive();
+    });
+  },
   selectSegment(event) {
     this.setSegment(event.currentTarget.dataset.segment);
   },

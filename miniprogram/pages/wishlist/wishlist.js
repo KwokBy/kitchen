@@ -1,5 +1,6 @@
 const { loadState } = require('../../services/store');
 const plansService = require('../../services/plans');
+const { editedFields } = require('../../services/shared-data');
 
 const TABS = [
   { key: 'all', label: '全部' },
@@ -35,6 +36,7 @@ Page({
   editWish(event) {
     const wish = plansService.listWishes('all').find(item => item.id === event.currentTarget.dataset.id);
     if (!wish) return;
+    this.originalWish = wish;
     this.setData({ showAdd: true, editId: wish.id, addTitle: wish.title, addCategory: wish.category, addNote: wish.note, addCover: wish.cover });
     getApp().setTabBarHidden(true);
   },
@@ -50,8 +52,11 @@ Page({
   saveWish() {
     try {
       const values = { title: this.data.addTitle, category: this.data.addCategory || '其他', note: this.data.addNote, cover: this.data.addCover };
-      if (this.data.editId) plansService.updateWish(this.data.editId, values);
-      else plansService.addWish(values);
+      if (this.data.editId) {
+        const current = plansService.listWishes('all').find(item => item.id === this.data.editId);
+        const changes = editedFields(this.originalWish, current, values);
+        plansService.updateWish(this.data.editId, { ...current, ...changes });
+      } else plansService.addWish(values);
     } catch (error) {
       wx.showToast({ title: error.message || '先写点什么', icon: 'none' });
       return;
