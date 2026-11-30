@@ -8,11 +8,11 @@ Page({
     this.planId = options.plan;
     this.kind = options.kind || 'plan';
     this.entryId = options.id || '';
-    this.formId = options.form || '';
+    this.blockId = options.block || '';
     try {
       const editor = EDITORS[this.kind];
       if (!editor) throw new Error('不支持的编辑类型');
-      const entry = editing.getEntry(this.planId, this.kind, this.entryId, this.formId) || {};
+      const entry = editing.getEntry(this.planId, this.kind, this.entryId, this.blockId) || {};
       this.originalEntry = entry;
       const fields = editor.fields.map(field => {
         let value = entry[field.key];
@@ -44,10 +44,10 @@ Page({
     try {
       let changes = values;
       if (this.entryId || this.kind === 'plan') {
-        const current = editing.getEntry(this.planId, this.kind, this.entryId, this.formId);
+        const current = editing.getEntry(this.planId, this.kind, this.entryId, this.blockId);
         changes = editedFields(validateFields(this.kind, this.originalEntry), validateFields(this.kind, current), validateFields(this.kind, values));
       }
-      editing.saveEntry(this.planId, this.kind, this.entryId, changes, this.formId);
+      editing.saveEntry(this.planId, this.kind, this.entryId, changes, this.blockId);
       this.saving = true;
       wx.navigateBack();
     } catch (error) {

@@ -5,6 +5,7 @@ App({
     this.globalData.backendMode = env.backendMode;
     this.globalData.apiBaseUrl = env.apiBaseUrl;
     require('./services/sync').getClient().start();
+    require('./services/sync-prompts').watchSyncDecisions();
   },
   onShow() {
     require('./services/sync').getClient().start();

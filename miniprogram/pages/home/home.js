@@ -1,3 +1,4 @@
+const { followLive } = require('../../services/live');
 const { loadState } = require('../../services/store');
 const { formatDate } = require('../../utils/date');
 const { isPlannedOn, isDoneOn } = require('../../utils/schedule');
@@ -14,8 +15,11 @@ function greetingText(date) {
 }
 
 Page({
+  onHide() { if (this.unfollowLive) this.unfollowLive(); },
+  onUnload() { if (this.unfollowLive) this.unfollowLive(); },
   data: { greeting: '', todayDishCount: 0, todayDishes: [], plan: null, wishCount: 0, bothWishCount: 0, activities: [], dateText: '' },
   onShow() {
+    followLive(this, () => this.refresh());
     if (this.getTabBar && this.getTabBar()) this.getTabBar().setData({ selected: 0, hidden: false });
     this.refresh();
   },

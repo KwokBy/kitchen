@@ -1,3 +1,4 @@
+const { followLive } = require('../../services/live');
 const { loadState } = require('../../services/store');
 const plansService = require('../../services/plans');
 const { editedFields } = require('../../services/shared-data');
@@ -10,11 +11,14 @@ const TABS = [
 ];
 
 Page({
+  onHide() { if (this.unfollowLive) this.unfollowLive(); },
+  onUnload() { if (this.unfollowLive) this.unfollowLive(); },
   data: { tabs: TABS, filter: 'all', wishes: [], showAdd: false, editId: '', addTitle: '', addCategory: '', addNote: '', addCover: '', categories: [], covers: [] },
   onLoad() {
     this.setData({ categories: plansService.WISH_CATEGORIES, covers: plansService.WISH_COVERS });
   },
   onShow() {
+    followLive(this, () => this.refresh());
     this.refresh();
   },
   refresh() {

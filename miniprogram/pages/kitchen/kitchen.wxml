@@ -1,4 +1,3 @@
-<sync-status bind:change="refreshSharedData" />
 <view class="kitchen-page">
   <view class="kitchen-header">
     <view class="kitchen-heading">

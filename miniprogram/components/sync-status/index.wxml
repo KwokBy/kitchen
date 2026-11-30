@@ -1,3 +1,0 @@
-<view wx:if="{{status !== 'local'}}" class="sync-status {{status}}" bindtap="openSync" role="status">
-  <text>{{label}}</text><text class="sync-action">{{status === 'syncing' ? '' : status === 'synced' || status === 'error' || status === 'pending' ? '刷新' : '处理'}}</text>
-</view>

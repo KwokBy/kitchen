@@ -1,3 +1,4 @@
+const { followLive } = require('../../services/live');
 const { loadState } = require('../../services/store');
 const plansService = require('../../services/plans');
 const { formatDate } = require('../../utils/date');
@@ -17,8 +18,11 @@ const TYPE_OPTIONS = [
 ];
 
 Page({
+  onHide() { if (this.unfollowLive) this.unfollowLive(); },
+  onUnload() { if (this.unfollowLive) this.unfollowLive(); },
   data: { filters: TYPE_FILTERS, typeOptions: TYPE_OPTIONS, filter: 'all', planCards: [], wishCount: 0, showCreate: false, createTitle: '', createType: 'travel', startDate: '', endDate: '', minDate: '', today: '' },
   onShow() {
+    followLive(this, () => this.refresh());
     if (this.getTabBar && this.getTabBar()) this.getTabBar().setData({ selected: 2, hidden: false });
     this.refresh();
   },

@@ -1,13 +1,17 @@
+const { followLive } = require('../../services/live');
 const SEGMENT_KEY = 'kitchen-segment';
 const SEGMENTS = ['today', 'menu', 'fridge'];
 
 Page({
+  onHide() { if (this.unfollowLive) this.unfollowLive(); },
+  onUnload() { if (this.unfollowLive) this.unfollowLive(); },
   data: { segment: 'today' },
   onLoad() {
     const saved = wx.getStorageSync(SEGMENT_KEY);
     this.setData({ segment: SEGMENTS.includes(saved) ? saved : 'today' });
   },
   onShow() {
+    followLive(this, () => this.refreshSharedData());
     if (this.getTabBar && this.getTabBar()) this.getTabBar().setData({ selected: 1, hidden: false });
   },
   refreshSharedData() {

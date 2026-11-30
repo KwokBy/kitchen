@@ -1,4 +1,5 @@
 const { createDefaults } = require('../data/defaults');
+const { blocksFromLegacy } = require('../data/plan-blocks');
 
 const STORAGE_KEY = 'xiguifei-kitchen-v1';
 const listeners = new Set();
@@ -28,8 +29,17 @@ function loadState() {
       changed = true;
     }
   });
-  if (saved.version !== 6) changed = true;
-  saved.version = 6;
+  // v7：计划改成板块化，旧版写死的待办 / 物资 / 预订 / 行程 / 问卷 / 预算迁移成同名板块。
+  if (saved.plans.some(plan => !Array.isArray(plan.blocks))) {
+    saved.plans.forEach(plan => {
+      if (Array.isArray(plan.blocks)) return;
+      plan.blocks = blocksFromLegacy(plan);
+      ['todos', 'checklist', 'bookings', 'itinerary', 'forms', 'budget'].forEach(key => { delete plan[key]; });
+    });
+    changed = true;
+  }
+  if (saved.version !== 7) changed = true;
+  saved.version = 7;
   if (changed) wx.setStorageSync(STORAGE_KEY, saved);
   return saved;
 }

@@ -65,16 +65,20 @@
   "inventory": [ { "id": "s1", "name": "番茄", "quantity": "2个", "expiryDate": "2026-12-02" } ],
   "history":  [ { "id": "h-2026-12-01-d1", "dishId": "d1", "date": "2026-12-01", "at": "<ISO 时间>" } ],
   "plans":    [ { "id": "plan-...", "type": "travel", "typeLabel": "旅行", "title": "...", "note": "", "cover": "/assets/covers/xinjiang.png", "startDate": "2026-12-05", "endDate": "2026-12-06", "status": "active", "statusLabel": "进行中",
-                  "todos": [ { "id": "t-...", "title": "订民宿", "owner": "owner", "dueDate": "2026-12-01", "done": false } ],
-                  "checklist": [ { "id": "c-...", "name": "身份证", "quantity": "2张", "category": "证件", "owner": "member", "packed": false, "needBuy": false, "note": "" } ],
-                  "bookings": [ { "id": "b-...", "type": "hotel", "typeLabel": "住宿", "title": "海边民宿", "subtitle": "", "date": "2026-12-05", "endDate": "2026-12-06", "status": "confirmed", "statusLabel": "已确认", "amount": 480, "note": "" } ],
-                  "itinerary": [ { "id": "day-1", "day": 1, "date": "2026-12-05", "city": "广州 → 珠海", "title": "出发", "traffic": "租车", "stay": "珠海", "scenes": ["海滩"] } ],
-                  "forms": [ { "id": "f1", "title": "出行偏好", "owner": "owner", "updatedAt": "2026-12-01", "questions": [ { "id": "q1", "label": "想吃什么", "type": "choice", "options": ["海鲜","烧烤"], "answer": "" } ] } ],
-                  "budget": { "total": 300, "entries": [ { "id": "e-...", "name": "油费", "amount": 300, "paid": false } ] } } ],
+                  "blocks": [
+                    { "id": "blk-...", "kind": "notes", "title": "想法", "body": "自由文本" },
+                    { "id": "blk-...", "kind": "list", "title": "待办", "items": [ { "id": "item-...", "title": "订民宿", "owner": "owner", "dueDate": "2026-12-01", "note": "", "done": false } ] },
+                    { "id": "blk-...", "kind": "itinerary", "title": "行程", "days": [ { "id": "day-...", "day": 1, "date": "2026-12-05", "city": "广州 → 珠海", "title": "出发", "traffic": "租车", "stay": "珠海", "scenes": ["海滩"] } ] },
+                    { "id": "blk-...", "kind": "bookings", "title": "预订", "items": [ { "id": "booking-...", "typeLabel": "住宿", "title": "海边民宿", "subtitle": "", "date": "2026-12-05", "endDate": "2026-12-06", "status": "confirmed", "statusLabel": "已确认", "amount": 480, "note": "" } ] },
+                    { "id": "blk-...", "kind": "budget", "title": "预算", "entries": [ { "id": "entry-...", "name": "油费", "amount": 300, "paid": false } ] },
+                    { "id": "blk-...", "kind": "form", "title": "出行偏好", "owner": "owner", "updatedAt": "2026-12-01", "questions": [ { "id": "q-...", "label": "想吃什么", "type": "choice", "options": ["海鲜","烧烤"], "answer": "" } ] }
+                  ] } ],
   "wishes":    [ { "id": "w-...", "title": "看日出", "category": "生活", "cover": "/assets/wishes/sunrise.png", "note": "", "wantedBy": ["owner","member"], "date": "", "done": false, "convertedPlanId": "", "createdAt": "2026-11-30" } ],
   "activities": [ { "id": "act-...", "actor": "owner", "kind": "plan", "text": "「看日出」完成啦", "at": "<ISO 时间>" } ]
 }
 ```
+
+计划是**板块化**的：基本信息（名称必填，类型 / 日期 / 备注可选）+ 任意多个可增删、改名、排序的板块，同一种类型可以有多个（比如两个清单）。旧版写死的待办 / 物资 / 预订 / 行程 / 问卷 / 预算由客户端在首次加载时迁移成同名板块。
 
 **角色字段**（`owner`、`actor`、`wantedBy` 元素）在服务端永远是 `owner` / `member`；客户端按自己的角色映射成 `me` / `partner`，上传时再映射回去。
 
@@ -82,7 +86,7 @@
 
 - 七个键必须齐全且只能是这七个（不能夹带账号字段）；每个都是数组，单类 ≤ 10000 条，`id` 非空字符串 ≤ 256 且同类唯一（`categories` 是字符串数组）
 - 菜品：`name` 非空；`category` 非空；`image` 必须以 `/assets/`、`/v1/kitchen-media/` 或 `https://` 开头（设备本地路径会被拒）；`ingredients` / `planDates` / `wantedBy` / `doneDates` 必须是字符串数组
-- 计划：`todos` `checklist` `bookings` `itinerary` `forms` 必须是数组；`title` `type` `status` 非空；`budget.entries` 数组，每项 `name` 非空、`amount` ≥ 0 的数字、`paid` 布尔；问卷 `title` 非空、问题 `label` 非空、`answer` 字符串、`type` 为 `text` 或 `choice`（后者 `options` 字符串数组）；行程 `title` 非空、`scenes` 字符串数组、`day` 非负整数
+- 计划：`title` `type` `status` 非空；`blocks` 若存在必须是数组且每个板块 `kind` ∈ notes / list / itinerary / bookings / budget / form。板块内部结构由客户端定义，服务端只靠下面的通用规则兜底
 - 愿望 `title` 非空、`wantedBy` 字符串数组；冰箱 `name` / `quantity` 非空
 - 全树：`owner` / `actor` 只能是 `owner` / `member`；`wantedBy` 元素同理；嵌套数组内 `id` 唯一且非空；键名不得为 `__proto__` / `prototype` / `constructor`；嵌套 ≤ 20 层；单个字符串 ≤ 100KB
 - 菜品引用的 `/v1/kitchen-media/<uuid>` 必须属于本厨房

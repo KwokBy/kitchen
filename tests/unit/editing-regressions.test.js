@@ -45,7 +45,7 @@ test('v5 升级保留自建计划、已修改模板和空计划列表', () => {
   const state = store.loadState();
   const plans = [{ id: 'mine', title: '自己的计划' }, { id: 'plan-xinjiang', title: '已经改过' }];
   store.saveState({ ...state, version: 5, plans });
-  expect(store.loadState().plans).toEqual(plans);
+  expect(store.loadState().plans).toEqual(plans.map(plan => ({ ...plan, blocks: [] })));
   store.saveState({ ...state, version: 5, plans: [] });
   expect(store.loadState().plans).toEqual([]);
 });
@@ -53,6 +53,7 @@ test('v5 升级保留自建计划、已修改模板和空计划列表', () => {
 test('新增物资尊重选择的负责人', () => {
   const plans = freshRequire('../../miniprogram/services/plans', global.wx);
   const plan = plans.createPlan({ title: '周末', type: 'custom' });
-  plans.addChecklistItem(plan.id, { name: '水', owner: 'partner' });
-  expect(plans.getPlan(plan.id).checklist[0].owner).toBe('partner');
+  const block = plans.addBlock(plan.id, 'list', '物资');
+  plans.addListItem(plan.id, block.id, { title: '水', owner: 'partner' });
+  expect(plans.getPlan(plan.id).blocks[0].items[0].owner).toBe('partner');
 });

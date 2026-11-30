@@ -16,39 +16,31 @@ function buildSamplePlan() {
     endDate: day(2),
     status: 'active',
     statusLabel: '进行中',
-    todos: [
-      { id: 't1', title: '预订民宿', owner: 'me', dueDate: day(-7), done: false },
-      { id: 't2', title: '出发前检查轮胎和油量', owner: 'partner', dueDate: day(-1), done: true }
-    ],
-    checklist: [
-      { id: 'c1', name: '身份证', quantity: '2张', category: '证件', owner: 'me', packed: false, needBuy: false, note: '' },
-      { id: 'c2', name: '防晒霜', quantity: '1支', category: '其他', owner: 'partner', packed: true, needBuy: false, note: '' }
-    ],
-    bookings: [
-      { id: 'b1', type: 'hotel', typeLabel: '住宿', title: '海边民宿', subtitle: '2 晚 · 可免费取消', date: day(0), endDate: day(1), status: 'confirmed', statusLabel: '已确认', note: '' },
-      { id: 'b2', type: 'other', typeLabel: '门票', title: '景区门票', subtitle: '2 张', date: day(1), endDate: '', status: 'pending', statusLabel: '待支付', note: '' }
-    ],
-    itinerary: [
-      { day: 1, date: day(0), city: '广州 → 海边小镇', title: '出发，入住', traffic: '自驾约 3 小时', stay: '海边民宿', scenes: ['看日落'] },
-      { day: 2, date: day(1), city: '海边小镇', title: '看海，吃海鲜', traffic: '步行', stay: '海边民宿', scenes: ['海滩', '渔港'] },
-      { day: 3, date: day(2), city: '海边小镇 → 广州', title: '返程', traffic: '自驾约 3 小时', stay: '——', scenes: [] }
-    ],
-    forms: [
-      {
-        id: 'f1',
-        title: '出行偏好（我的）',
-        owner: 'me',
-        updatedAt: day(-2),
-        questions: [
-          { id: 'q1', label: '想吃什么', type: 'text', answer: '' },
-          { id: 'q2', label: '出发时间', type: 'choice', options: ['早上', '下午'], answer: '' }
-        ]
-      }
-    ],
-    budget: {
-      total: 0,
-      entries: []
-    }
+    blocks: [
+      { id: 'blk-itinerary', kind: 'itinerary', title: '行程', days: [
+        { id: 'day-1', day: 1, date: day(0), city: '广州 → 海边小镇', title: '出发，入住', traffic: '自驾约 3 小时', stay: '海边民宿', scenes: ['看日落'] },
+        { id: 'day-2', day: 2, date: day(1), city: '海边小镇', title: '看海，吃海鲜', traffic: '步行', stay: '海边民宿', scenes: ['海滩', '渔港'] },
+        { id: 'day-3', day: 3, date: day(2), city: '海边小镇 → 广州', title: '返程', traffic: '自驾约 3 小时', stay: '——', scenes: [] }
+      ] },
+      { id: 'blk-bookings', kind: 'bookings', title: '预订', items: [
+        { id: 'b1', typeLabel: '住宿', title: '海边民宿', subtitle: '2 晚 · 可免费取消', date: day(0), endDate: day(1), status: 'confirmed', statusLabel: '已确认', amount: 0, note: '' },
+        { id: 'b2', typeLabel: '门票', title: '景区门票', subtitle: '2 张', date: day(1), endDate: '', status: 'pending', statusLabel: '待支付', amount: 0, note: '' }
+      ] },
+      { id: 'blk-todos', kind: 'list', title: '待办', items: [
+        { id: 't1', title: '预订民宿', owner: 'me', dueDate: day(-7), done: false, note: '' },
+        { id: 't2', title: '出发前检查轮胎和油量', owner: 'partner', dueDate: day(-1), done: true, note: '' }
+      ] },
+      { id: 'blk-packing', kind: 'list', title: '物资', items: [
+        { id: 'c1', title: '身份证 · 2张', owner: 'me', dueDate: '', done: false, note: '随身携带' },
+        { id: 'c2', title: '防晒霜 · 1支', owner: 'partner', dueDate: '', done: true, note: '' }
+      ] },
+      { id: 'blk-notes', kind: 'notes', title: '想吃的店', body: '渔港那家烧烤' },
+      { id: 'blk-form', kind: 'form', title: '出行偏好（我的）', owner: 'me', updatedAt: day(-2), questions: [
+        { id: 'q1', label: '想吃什么', type: 'text', answer: '' },
+        { id: 'q2', label: '出发时间', type: 'choice', options: ['早上', '下午'], answer: '' }
+      ] },
+      { id: 'blk-budget', kind: 'budget', title: '预算', entries: [] }
+    ]
   };
 }
 
@@ -65,7 +57,7 @@ function buildActivities() {
   const minutesAgo = minutes => new Date(Date.now() - minutes * 60000).toISOString();
   return [
     { id: 'act-1', actor: 'partner', kind: 'form', text: '她更新了出行偏好', at: minutesAgo(3) },
-    { id: 'act-2', actor: 'me', kind: 'checklist', text: '我把「身份证」打包完成', at: minutesAgo(95) },
+    { id: 'act-2', actor: 'me', kind: 'plan', text: '我把「身份证」打勾了', at: minutesAgo(95) },
     { id: 'act-3', actor: 'partner', kind: 'wish', text: '她新增了愿望「一起学做陶艺」', at: minutesAgo(60 * 20) }
   ];
 }

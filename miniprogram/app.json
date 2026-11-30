@@ -29,7 +29,7 @@
       { "pagePath": "pages/profile/profile", "text": "我的", "iconPath": "assets/tabbar/profile.png", "selectedIconPath": "assets/tabbar/profile-active.png" }
     ]
   },
-  "usingComponents": { "sync-status": "/components/sync-status/index" },
+  "usingComponents": { },
   "style": "v2",
   "sitemapLocation": "sitemap.json"
 }

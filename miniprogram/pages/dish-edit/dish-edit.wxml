@@ -1,4 +1,3 @@
-<sync-status bind:change="refreshImage" />
 <view class="page-shell editor-page">
   <text class="eyebrow">一道一道来</text>
   <text class="page-title">{{title}}</text>

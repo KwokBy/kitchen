@@ -112,8 +112,8 @@ test('菜单全部日期打开历史，完成记录仍可见', async () => {
 
 test('计划标题、日期、备注编辑并保存，页面显示更新', async () => {
   let page = await open('/pages/plan-detail/plan-detail?id=plan-sample');
-  expect((await page.$$('.module-cell')).length).toBe(6);
-  await tap(page, '[data-kind="plan"]');
+  expect((await page.$$('.block')).length).toBe(7);
+  await tap(page, '.detail-head');
   page = await current();
   expect(page.path).toContain('plan-edit');
   await input(page, 'title', '可自由修改的周末旅行');
@@ -125,65 +125,102 @@ test('计划标题、日期、备注编辑并保存，页面显示更新', async
   await screenshot('plan-detail');
 });
 
-test('普通新计划从空行程、空问卷新增内容并可删除', async () => {
+test('板块可改名、排序、删除，同一类型可以加多个', async () => {
+  let page = await open('/pages/plan-detail/plan-detail?id=plan-sample');
+  const blockId = (await page.data('blocks'))[5].id;
+  await miniProgram.mockWxMethod('showActionSheet', { tapIndex: 0 });
+  await tap(page, `.block-menu[data-id="${blockId}"]`);
+  page = await current();
+  await input(page, 'title', '想住的店');
+  await tap(page, '.primary-button');
+  page = await current();
+  expect((await page.data('blocks'))[5].title).toBe('想住的店');
+  await miniProgram.mockWxMethod('showActionSheet', { tapIndex: 1 });
+  await tap(page, `.block-menu[data-id="${blockId}"]`);
+  expect((await page.data('blocks'))[4].id).toBe(blockId);
+  await miniProgram.mockWxMethod('showActionSheet', { tapIndex: 3 });
+  await miniProgram.mockWxMethod('showModal', { confirm: true, cancel: false });
+  await tap(page, `.block-menu[data-id="${blockId}"]`);
+  expect((await page.data('blocks')).length).toBe(6);
+  await miniProgram.restoreWxMethod('showActionSheet');
+  await miniProgram.restoreWxMethod('showModal');
+  await miniProgram.mockWxMethod('showModal', { confirm: true, cancel: false });
+});
+
+test('新计划从空开始：添加笔记、行程、问卷板块，增删条目', async () => {
   let page = await open('/pages/plans/plans');
   expect((await page.$$('.plan-card')).length).toBe(1);
   await tap(page, '.create-plan');
   await (await page.$('.text-input')).input('自主安排');
   await tap(page, '.create-sheet .primary-button');
   page = await current();
-  const plan = await page.data('plan');
-  expect(plan.itinerary).toEqual([]);
-  await tap(page, '[data-key="itinerary"]');
-  await tap(page, '[data-kind="itinerary"]');
+  expect((await page.data('plan')).blocks).toEqual([]);
+  expect((await page.$$('.block')).length).toBe(0);
+
+  await miniProgram.mockWxMethod('showActionSheet', { tapIndex: 0 });
+  await tap(page, '.add-block');
+  page = await current();
+  expect(page.path).toContain('plan-edit');
+  await input(page, 'body', '渔港那家烧烤\n早茶要去');
+  await tap(page, '.primary-button');
+  page = await current();
+  expect((await page.data('blocks'))[0]).toMatchObject({ kind: 'notes', title: '笔记', body: '渔港那家烧烤\n早茶要去' });
+
+  await miniProgram.mockWxMethod('showActionSheet', { tapIndex: 2 });
+  await tap(page, '.add-block');
+  await tap(page, '.kind-itinerary [data-kind="itinerary"]');
   page = await current();
   await input(page, 'city', '广州');
   await input(page, 'title', '城市散步');
   await (await page.$('[data-key="date"]')).trigger('change', { value: '2026-12-01' });
   await tap(page, '.primary-button');
   page = await current();
-  expect((await page.data('plan')).itinerary).toHaveLength(1);
-  await screenshot('itinerary');
-  await tap(page, '.sheet-close');
-  await tap(page, '[data-key="forms"]');
-  await tap(page, '[data-kind="forms"]');
-  page = await current();
-  await input(page, 'title', '出行偏好');
-  await tap(page, '.primary-button');
-  page = await current();
-  await tap(page, '[data-kind="questions"]');
+  expect((await page.data('plan')).blocks[1].days).toHaveLength(1);
+  await screenshot('plan-blocks');
+
+  await miniProgram.mockWxMethod('showActionSheet', { tapIndex: 5 });
+  await tap(page, '.add-block');
+  await tap(page, '.kind-form [data-kind="questions"]');
   page = await current();
   await input(page, 'label', '想吃什么');
   await tap(page, '.primary-button');
   page = await current();
-  expect((await page.data('plan')).forms[0].questions).toHaveLength(1);
+  expect((await page.data('plan')).blocks[2].questions).toHaveLength(1);
   await screenshot('questionnaire');
   await tap(page, '.row-delete[data-kind="questions"]');
-  expect((await page.data('plan')).forms[0].questions).toEqual([]);
+  expect((await page.data('plan')).blocks[2].questions).toEqual([]);
+  await miniProgram.restoreWxMethod('showActionSheet');
 });
 
-test('预订、待办、物资、预算可编辑，弹层布局渲染', async () => {
-  for (const kind of ['bookings', 'todos', 'checklist', 'budget']) {
+test('清单、预订、预算可添加、编辑、删除', async () => {
+  const cases = [
+    ['list', '.kind-list', 'items', 'title', 'itemTitleInput'],
+    ['bookings', '.kind-bookings', 'items', 'title', 'bookingTitleInput'],
+    ['budget', '.kind-budget', 'entries', 'name', 'budgetNameInput']
+  ];
+  for (const [kind, selector, collection, key] of cases) {
     let page = await open('/pages/plan-detail/plan-detail?id=plan-sample');
-    await tap(page, `[data-key="${kind}"]`);
+    const blockId = (await page.data('blocks')).find(block => block.kind === kind).id;
+    const before = (await page.data('plan')).blocks.find(block => block.id === blockId)[collection].length;
     if (kind === 'budget') {
-      const inputs = await page.$$('.add-row input');
-      await inputs[0].input('交通');
-      await inputs[1].input('100');
-      await tap(page, '.add-row .soft-button');
+      await (await page.$$(`${selector} .add-row input`))[0].input('交通');
+      await (await page.$$(`${selector} .add-row input`))[1].input('100');
+    } else {
+      await (await page.$(`${selector} .add-row input`)).input('新增的一条');
     }
-    await screenshot(kind);
-    await tap(page, `.row-edit[data-kind="${kind}"]`);
+    await tap(page, `${selector} .add-row .soft-button`);
+    let entries = (await page.data('plan')).blocks.find(block => block.id === blockId)[collection];
+    expect(entries.length).toBe(before + 1);
+    await tap(page, `${selector} .row-edit[data-kind="${kind}"]`);
     page = await current();
-    const key = ['checklist', 'budget'].includes(kind) ? 'name' : 'title';
     await input(page, key, `已编辑的${kind}`);
     await tap(page, '.primary-button');
     page = await current();
-    const plan = await page.data('plan');
-    const entries = kind === 'budget' ? plan.budget.entries : plan[kind];
+    entries = (await page.data('plan')).blocks.find(block => block.id === blockId)[collection];
     expect(entries[0][key]).toBe(`已编辑的${kind}`);
-    const editButton = await page.$(`.row-edit[data-kind="${kind}"]`);
+    const editButton = await page.$(`${selector} .row-edit[data-kind="${kind}"]`);
     expect(Number((await editButton.size()).width)).toBeLessThan(50);
+    await screenshot(kind);
   }
 });
 

@@ -1,4 +1,3 @@
-<sync-status bind:change="refresh" />
 <view class="page-shell wishlist-page">
   <view class="wishlist-heading">
     <text class="eyebrow">SHARED WISHLIST</text>

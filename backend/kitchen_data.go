@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/json"
-	"math"
 	"net/http"
 	"strings"
 
@@ -13,6 +12,8 @@ import (
 )
 
 var dataKeys = [...]string{"categories", "dishes", "inventory", "history", "plans", "wishes", "activities"}
+
+var blockKinds = map[string]bool{"notes": true, "list": true, "itinerary": true, "bookings": true, "budget": true, "form": true}
 
 // invalid is the shared 400 for snapshot validation failures.
 func invalid(message string) error { return badRequest(message) }
@@ -176,72 +177,29 @@ func validateData(data any) error {
 			return invalid("请先上传菜品照片，不能保存设备本地文件路径")
 		}
 	}
+	// 计划内部结构由客户端定义（板块化），服务端只守住共享所需的约束：标题/类型/状态非空、blocks 是数组、
+	// 板块类型合法；条目 id 唯一、角色字段、危险键名由 validateTree 统一检查。
 	for _, raw := range object["plans"].([]any) {
 		plan := raw.(map[string]any)
-		for _, key := range [...]string{"todos", "checklist", "bookings", "itinerary", "forms"} {
-			if _, isList := plan[key].([]any); !isList {
-				return invalid("计划字段不完整")
-			}
-		}
 		for _, key := range [...]string{"title", "type", "status"} {
 			if err := requiredText(plan, key); err != nil {
 				return err
 			}
 		}
-		entries, isList := field(field(plan, "budget"), "entries").([]any)
-		if !isList {
-			return invalid("预算字段不完整")
-		}
-		for _, raw := range entries {
-			if err := requiredText(raw, "name"); err != nil {
-				return err
-			}
-			number, isNumber := field(raw, "amount").(json.Number)
-			amount, err := number.Float64()
-			if !isNumber || err != nil || math.IsInf(amount, 0) || math.IsNaN(amount) || amount < 0 {
-				return invalid("预算金额无效")
-			}
-			if _, isBool := field(raw, "paid").(bool); !isBool {
-				return invalid("预算支付状态无效")
-			}
-		}
-		for _, raw := range plan["forms"].([]any) {
-			if err := requiredText(raw, "title"); err != nil {
-				return err
-			}
-			questions, isList := field(raw, "questions").([]any)
+		if value, present := plan["blocks"]; present {
+			blocks, isList := value.([]any)
 			if !isList {
-				return invalid("问卷问题格式无效")
+				return invalid("计划板块必须是列表")
 			}
-			for _, raw := range questions {
-				if err := requiredText(raw, "label"); err != nil {
-					return err
+			for _, raw := range blocks {
+				block, isObject := raw.(map[string]any)
+				if !isObject {
+					return invalid("计划板块格式无效")
 				}
-				if _, isText := field(raw, "answer").(string); !isText {
-					return invalid("问卷答案格式无效")
+				kind, isText := block["kind"].(string)
+				if !isText || !blockKinds[kind] {
+					return invalid("计划板块类型无效")
 				}
-				switch field(raw, "type") {
-				case "choice":
-					if err := stringList(field(raw, "options")); err != nil {
-						return err
-					}
-				case "text":
-				default:
-					return invalid("问题类型无效")
-				}
-			}
-		}
-		for _, raw := range plan["itinerary"].([]any) {
-			if err := requiredText(raw, "title"); err != nil {
-				return err
-			}
-			if err := stringList(field(raw, "scenes")); err != nil {
-				return err
-			}
-			number, isNumber := field(raw, "day").(json.Number)
-			day, err := number.Int64()
-			if !isNumber || err != nil || day < 0 {
-				return invalid("行程天数无效")
 			}
 		}
 	}

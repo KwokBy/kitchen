@@ -1,4 +1,3 @@
-<sync-status bind:change="refresh" />
 <view class="page-shell profile-page">
   <text class="eyebrow">我的</text><text class="page-title">先认出你，再一起开饭</text><text class="page-subtitle">微信账号属于你，成员和菜单属于当前厨房。</text>
 
@@ -6,23 +5,6 @@
     <view class="account-avatar"><image wx:if="{{state.identity.profileComplete}}" src="{{state.identity.avatarUrl}}" mode="aspectFill" /><text wx:else>微</text></view>
     <view class="account-copy"><small>微信账号</small><strong>{{state.identity.profileComplete ? state.identity.nickname : state.identity.bound ? '微信已登录' : '登录后一起用厨房'}}</strong><text>{{state.identity.bound ? state.identity.profileComplete ? '头像与昵称已同步' : '还差头像和昵称' : '保存身份后，才能创建或加入厨房'}}</text></view>
     <button wx:if="{{!state.identity.bound}}" class="account-action login" bindtap="loginWechat">微信登录</button><button wx:else class="account-action" bindtap="openWechatProfile">{{state.identity.profileComplete ? '修改资料' : '完善资料'}}</button>
-  </view>
-
-  <view wx:if="{{syncStatus.state !== 'local' && state.kitchen}}" class="sync-settings">
-    <text class="sync-title">服务器数据</text>
-    <text wx:if="{{syncStatus.message}}" class="sync-error">{{syncStatus.message}}</text>
-    <block wx:if="{{syncStatus.state === 'migration'}}">
-      <text>本机：{{syncStatus.localCounts}}</text>
-      <text>服务器：{{syncStatus.serverCounts}}</text>
-      <view class="sync-buttons"><button data-strategy="import" bindtap="connectData">合并并上传本机数据</button><button data-strategy="server" bindtap="connectData">使用服务器数据</button></view>
-    </block>
-    <block wx:elif="{{syncStatus.state === 'conflict'}}">
-      <text>{{syncStatus.conflicts.length}} 项同时被修改</text>
-      <view class="sync-buttons"><button data-preference="local" bindtap="resolveSync">冲突项用本机版本</button><button data-preference="server" bindtap="resolveSync">冲突项用服务器版本</button></view>
-    </block>
-    <button wx:elif="{{syncStatus.state === 'auth'}}" bindtap="loginWechat">重新登录并同步</button>
-    <button wx:else loading="{{syncStatus.state === 'syncing'}}" disabled="{{syncStatus.state === 'syncing'}}" bindtap="retrySync">立即同步</button>
-    <button wx:if="{{syncStatus.hasBackup && syncStatus.state !== 'migration'}}" bindtap="importLocalBackup">合并本机旧数据备份</button>
   </view>
 
   <view class="profile-tabs"><view class="{{activeTab === 'kitchen' ? 'is-active' : ''}}" data-tab="kitchen" bindtap="switchProfileTab">我的厨房</view><view class="{{activeTab === 'settings' ? 'is-active' : ''}}" data-tab="settings" bindtap="switchProfileTab">厨房设置</view></view>

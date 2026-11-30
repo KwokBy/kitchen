@@ -23,7 +23,7 @@ function mapRoles(value, role, toServer) {
 function canonical(state, role) {
   const data = mapRoles(extract(state), role, true);
   data.plans.forEach(plan => {
-    (plan.itinerary || []).forEach(day => { if (!day.id) day.id = `day-${day.day}`; });
+    (plan.blocks || []).filter(block => block.kind === 'itinerary').forEach(block => (block.days || []).forEach(day => { if (!day.id) day.id = `day-${day.day}`; }));
   });
   return data;
 }
@@ -57,11 +57,10 @@ function mergeData(base, local, remote, preference) {
     return clone(preference === 'server' ? theirs : mine);
   }
   const data = merge(base, local, remote, '');
-  data.plans.forEach(plan => {
-    plan.budget.total = Math.round(plan.budget.entries.reduce((sum, entry) => sum + Number(entry.amount || 0), 0) * 100) / 100;
-    plan.itinerary.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-    plan.itinerary.forEach((day, index) => { day.day = index + 1; });
-  });
+  data.plans.forEach(plan => (plan.blocks || []).filter(block => block.kind === 'itinerary').forEach(block => {
+    block.days.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    block.days.forEach((day, index) => { day.day = index + 1; });
+  }));
   return { data, conflicts };
 }
 

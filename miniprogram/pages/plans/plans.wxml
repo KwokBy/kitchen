@@ -1,4 +1,3 @@
-<sync-status bind:change="refresh" />
 <view class="page-shell plans-page">
   <view class="plans-heading">
     <text class="page-title">共同计划</text>

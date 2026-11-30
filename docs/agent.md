@@ -1,6 +1,6 @@
 # 让 agent 操作厨房数据（CLI · MCP · Skill）
 
-`agent/` 把「读写共享数据」封装成 44 个业务操作（`agent/ops.js`），**CLI** 和 **MCP** 共用同一份定义；两者都直接复用小程序的 `services/*`（校验、id 生成、动态记录与手机端完全一致），并通过同一个同步客户端做三方合并 + 版本 CAS 写入服务器。每次写操作：拉最新 → 修改 → 推送，几秒后同步到两位成员的手机。
+`agent/` 把「读写共享数据」封装成 46 个业务操作（`agent/ops.js`），**CLI** 和 **MCP** 共用同一份定义；两者都直接复用小程序的 `services/*`（校验、id 生成、动态记录与手机端完全一致），并通过同一个同步客户端做三方合并 + 版本 CAS 写入服务器。每次写操作：拉最新 → 修改 → 推送，几秒后同步到两位成员的手机。
 
 ```
 agent/config.js   读环境变量 / ~/.config/xiguifei-kitchen/agent.json
@@ -59,7 +59,7 @@ Cursor `.cursor/mcp.json`：
 | 领域 | 只读 | 写入 |
 |---|---|---|
 | 总览 | `overview` `state_get` | — |
-| 计划 | `plans_list` `plan_get` | `plan_create` `plan_update` `plan_set_status` `plan_delete` `plan_add_todo` `plan_toggle_todo` `plan_add_day` `plan_add_booking` `plan_toggle_booking` `plan_add_item` `plan_toggle_item` `plan_add_form` `plan_add_question` `plan_answer` `plan_budget_add` `plan_budget_toggle` `plan_update_entry` `plan_remove_entry` |
+| 计划 | `plans_list` `plan_get` | `plan_create` `plan_update` `plan_set_status` `plan_delete` `plan_add_block` `plan_update_block` `plan_move_block` `plan_remove_block` `plan_add_item` `plan_toggle_item` `plan_add_day` `plan_add_booking` `plan_toggle_booking` `plan_add_budget` `plan_toggle_budget` `plan_add_form` `plan_add_question` `plan_answer` `plan_update_entry` `plan_remove_entry` |
 | 愿望 | `wishes_list` | `wish_add` `wish_update` `wish_like` `wish_schedule` `wish_convert` `wish_delete` |
 | 菜品 | `categories_list` `dishes_list` `history_list` | `categories_add` `dish_add` `dish_update` `dish_delete` `dish_schedule` `meal_complete` `meal_undo` |
 | 冰箱 | `inventory_list` | `inventory_add` `inventory_update` `inventory_delete` |

@@ -37,7 +37,7 @@ node $REPO/agent/cli.js <操作> --json '{"planId":"...","title":"..."}'   # 一
 | 领域 | 只读 | 写入 |
 |---|---|---|
 | 总览 | `overview`（今日、成员、数量、最近计划、快过期食材）、`state_get`（原始快照） | — |
-| 计划 | `plans_list --status active\|done\|all --type travel...`、`plan_get --planId` | `plan_create`、`plan_update`、`plan_set_status --done`、`plan_delete`、`plan_add_todo`、`plan_toggle_todo`、`plan_add_day`、`plan_add_booking`、`plan_toggle_booking`、`plan_add_item`、`plan_toggle_item`、`plan_add_form` / `plan_add_question` / `plan_answer`、`plan_budget_add` / `plan_budget_toggle`、`plan_update_entry` / `plan_remove_entry`（任意条目） |
+| 计划 | `plans_list --status active\|done\|all --type travel...`、`plan_get --planId` | `plan_create`、`plan_update`、`plan_set_status --done`、`plan_delete`、`plan_add_block`、`plan_update_block`、`plan_move_block --direction up\|down`、`plan_remove_block`、`plan_add_item`、`plan_toggle_item`、`plan_add_day`、`plan_add_booking`、`plan_toggle_booking`、`plan_add_budget`、`plan_toggle_budget`、`plan_add_form`、`plan_add_question`、`plan_answer`、`plan_update_entry`、`plan_remove_entry` |
 | 愿望 | `wishes_list --filter all\|me\|partner\|both` | `wish_add`、`wish_update`、`wish_like`、`wish_schedule`、`wish_convert`、`wish_delete` |
 | 菜品 | `categories_list`、`dishes_list [--date]`、`history_list` | `categories_add`、`dish_add`、`dish_update`、`dish_delete`、`dish_schedule`、`meal_complete`、`meal_undo` |
 | 冰箱 | `inventory_list`（按到期排序，含 daysLeft） | `inventory_add`、`inventory_update`、`inventory_delete` |
@@ -46,9 +46,9 @@ node $REPO/agent/cli.js <操作> --json '{"planId":"...","title":"..."}'   # 一
 ## 3. 数据约定
 
 - 日期一律 `YYYY-MM-DD`；时间范围用 `startDate` / `endDate`（同一天两者相同）。
-- 计划类型 `travel` 旅行 / `life` 生活 / `anniversary` 纪念日 / `custom` 自定义；状态 `active` 进行中 / `done` 已完成。
-- 负责人 `owner` / 想吃的人 `wantedBy` 用 `me`（做饭主力）和 `partner`（点菜主力）。
-- 计划内容块：`todos` 待办（title/owner/dueDate/done）、`checklist` 物资（name/quantity/category/owner/needBuy/packed/note）、`bookings` 预订（title/subtitle/type/typeLabel/date/endDate/status/amount/note）、`itinerary` 行程（date/city/title/traffic/stay/scenes，按日期自动排 day）、`forms` 问卷 → `questions`（label/type text|choice/options/answer）、`budget.entries`（name/amount/paid）。
+- 计划类型 `travel` 旅行 / `life` 生活 / `anniversary` 纪念日 / `custom` 自定义（可选，默认 custom）；状态 `active` 进行中 / `done` 已完成；开始 / 结束日期都可选。
+- **计划是板块化的**：`plan.blocks` 是一个有序数组，每个板块 `{id, kind, title}`，可随意增删、改名、排序，同一种可以有多个。`kind`：`notes` 笔记（`body` 自由文本）、`list` 清单（`items[]`：title/done/owner/dueDate/note，待办 / 物资 / 购物都用它）、`itinerary` 行程（`days[]`：date/city/title/traffic/stay/scenes，按日期自动排 day）、`bookings` 预订（`items[]`：title/typeLabel/subtitle/date/endDate/status/amount/note）、`budget` 预算（`entries[]`：name/amount/paid，总额自动算）、`form` 问卷（`questions[]`：label/type text|choice/options/answer）。
+- `plan_add_item / add_day / add_booking / add_budget` 不传 `blockId` 时会用第一个对应类型的板块，没有就自动新建一个。
 - 菜品 `category` 必须在 `categories_list` 里；`ingredients` 是「名称 数量」字符串数组，`meal_complete` 会据此扣冰箱。
 - 每个写操作都是：拉最新 → 改 → 推送（服务端版本 CAS，冲突会报错而不是覆盖）。写入立刻同步到两人手机。
 
@@ -58,10 +58,11 @@ node $REPO/agent/cli.js <操作> --json '{"planId":"...","title":"..."}'   # 一
 ```bash
 P=$(node $REPO/agent/cli.js plan_create --title "清远长隆一日游" --type travel --startDate 2026-11-21 --endDate 2026-11-21 --note "当天往返" | node -pe 'JSON.parse(require("fs").readFileSync(0)).id')
 node $REPO/agent/cli.js plan_add_day --planId $P --date 2026-11-21 --city "广州 ⇄ 清远" --title "清远长隆玩一天" --scenes 清远长隆
-node $REPO/agent/cli.js plan_add_booking --planId $P --title "门票" --type other --typeLabel 门票 --date 2026-11-21 --amount 0   # 金额不确定就不写
+node $REPO/agent/cli.js plan_add_booking --planId $P --title "门票" --typeLabel 门票 --date 2026-11-21   # 金额不确定就不写
+node $REPO/agent/cli.js plan_add_block --planId $P --kind notes --title "记得的事" --body "人很多，下次早点出门"
 node $REPO/agent/cli.js plan_set_status --planId $P --done true     # 自动记一条「完成啦」动态
 ```
-**规划一次旅行**：`plan_create` → 每天一条 `plan_add_day` → 住宿/机票/租车 `plan_add_booking` → 要准备的 `plan_add_todo` / `plan_add_item` → 想问对方的问题 `plan_add_form` + `plan_add_question` → 预算 `plan_budget_add`。
+**规划一次旅行 / 一件事**：`plan_create` → 行程 `plan_add_day`（自动建行程板块）→ 住宿 / 机票 / 租车 `plan_add_booking` → 要准备的 `plan_add_item`（清单）→ 想问对方的问题 `plan_add_form` + `plan_add_question` → 预算 `plan_add_budget`。用户的零散想法用 `plan_add_block --kind notes` 记成笔记；觉得默认板块名不顺手就 `plan_update_block --title` 改掉，顺序不对 `plan_move_block`。
 **排菜单 / 记做饭**：`dishes_list` 看想吃什么 → `dish_schedule --dishId --date` → 做完 `meal_complete --date --dishIds`（自动写历史、扣冰箱）。
 **补冰箱**：`inventory_list` 看快过期的 → `inventory_add` / `inventory_update` / `inventory_delete`。
 

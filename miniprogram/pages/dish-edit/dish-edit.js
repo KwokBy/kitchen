@@ -1,3 +1,4 @@
+const { followLive } = require('../../services/live');
 const { loadState, updateState } = require('../../services/store');
 const { formatDate } = require('../../utils/date');
 const { compareIngredients } = require('../../utils/ingredients');
@@ -6,6 +7,9 @@ const media = require('../../services/media');
 const { editedFields } = require('../../services/shared-data');
 
 Page({
+  onShow() { followLive(this, () => this.refreshImage()); },
+  onHide() { if (this.unfollowLive) this.unfollowLive(); },
+  onUnload() { if (this.unfollowLive) this.unfollowLive(); },
   data: {
     dishId: '',
     title: '新增一道菜',

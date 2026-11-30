@@ -1,83 +1,99 @@
 const { loadState, updateState } = require('./store');
 const { formatDate } = require('../utils/date');
 const { validateFields } = require('../data/plan-fields');
+const { newId } = require('../data/plan-blocks');
 
-function newId() {
-  return `entry-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
+// 条目都挂在板块下：kind 决定编辑哪一类东西，blockId 指明是哪个板块。
+//   plan      计划本身（id 忽略）          block     板块名称（id = blockId）
+//   notes     笔记正文（id = blockId）     list / bookings / budget / itinerary / questions  板块内的一条
+const ENTRY_COLLECTIONS = { list: 'items', bookings: 'items', budget: 'entries', itinerary: 'days', questions: 'questions' };
+const DEFAULTS = { list: { done: false, owner: 'me' }, bookings: { status: 'pending', statusLabel: '待支付' }, budget: { paid: false }, itinerary: {}, questions: { answer: '' } };
+
+function planOf(planId) {
+  const plan = loadState().plans.find(item => item.id === planId);
+  if (!plan) throw new Error('计划不存在');
+  return plan;
 }
 
-function entriesOf(plan, kind, formId) {
-  if (kind === 'budget') return plan.budget.entries;
-  if (kind === 'questions') {
-    const form = (plan.forms || []).find(item => item.id === formId);
-    if (!form) throw new Error('问卷不存在');
-    return form.questions;
-  }
-  if (!['todos', 'checklist', 'bookings', 'itinerary', 'forms'].includes(kind)) throw new Error('不支持的编辑类型');
-  return plan[kind];
+function blockOf(plan, blockId) {
+  const block = (plan.blocks || []).find(item => item.id === blockId);
+  if (!block) throw new Error('板块不存在');
+  return block;
+}
+
+function entriesOf(block, kind) {
+  const collection = ENTRY_COLLECTIONS[kind];
+  if (!collection) throw new Error('不支持的编辑类型');
+  if (!Array.isArray(block[collection])) block[collection] = [];
+  return block[collection];
 }
 
 function entryId(entry) {
   return String(entry.id || entry.day);
 }
 
-function getEntry(planId, kind, id, formId) {
-  const plan = loadState().plans.find(item => item.id === planId);
-  if (!plan) throw new Error('计划不存在');
+function getEntry(planId, kind, id, blockId) {
+  const plan = planOf(planId);
   if (kind === 'plan') return plan;
+  if (kind === 'block' || kind === 'notes') return blockOf(plan, id);
   if (!id) return null;
-  const entry = (entriesOf(plan, kind, formId) || []).find(item => entryId(item) === String(id));
+  const entry = entriesOf(blockOf(plan, blockId), kind).find(item => entryId(item) === String(id));
   if (!entry) throw new Error('条目不存在');
   return entry;
 }
 
-function refreshDerived(plan, kind, formId) {
-  if (kind === 'budget') plan.budget.total = plan.budget.entries.reduce((sum, item) => sum + item.amount, 0);
-  if (kind === 'itinerary') {
-    plan.itinerary.sort((a, b) => a.date.localeCompare(b.date));
-    plan.itinerary.forEach((item, index) => {
-      if (!item.id) item.id = newId();
-      item.day = index + 1;
-    });
-  }
-  if (kind === 'questions') plan.forms.find(item => item.id === formId).updatedAt = formatDate(new Date());
+function refreshDerived(block, kind) {
+  if (kind !== 'itinerary') return;
+  block.days.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+  block.days.forEach((item, index) => {
+    if (!item.id) item.id = newId('day');
+    item.day = index + 1;
+  });
 }
 
-function saveEntry(planId, kind, id, values, formId) {
-  const existing = getEntry(planId, kind, id, formId);
+function saveEntry(planId, kind, id, values, blockId) {
+  const existing = getEntry(planId, kind, id, blockId);
   const fields = validateFields(kind, { ...existing, ...values });
   let savedId;
   updateState(state => {
     const plan = state.plans.find(item => item.id === planId);
     if (kind === 'plan') {
       Object.assign(plan, fields);
-      plan.typeLabel = { travel: '旅行', life: '生活', anniversary: '纪念日', custom: '自定义' }[plan.type];
+      plan.typeLabel = { travel: '旅行', life: '生活', anniversary: '纪念日', custom: '自定义' }[plan.type] || '自定义';
       savedId = plan.id;
       return;
     }
-    const entries = entriesOf(plan, kind, formId);
-    const defaults = {
-      todos: { done: false }, checklist: { packed: false }, bookings: { type: 'other', status: 'pending', statusLabel: '待支付' },
-      budget: { paid: false }, itinerary: {}, forms: { questions: [], updatedAt: '' }, questions: { answer: '' }
-    };
-    const entry = { ...defaults[kind], ...existing, ...fields, id: existing && existing.id || newId() };
+    if (kind === 'block' || kind === 'notes') {
+      Object.assign(blockOf(plan, id), fields);
+      savedId = id;
+      return;
+    }
+    const block = blockOf(plan, blockId);
+    const entries = entriesOf(block, kind);
+    const entry = { ...DEFAULTS[kind], ...existing, ...fields, id: existing && existing.id || newId(kind) };
     if (kind === 'questions' && entry.type === 'choice' && !entry.options.includes(entry.answer)) entry.answer = '';
     if (existing) entries[entries.findIndex(item => entryId(item) === String(id))] = entry;
     else entries.push(entry);
     savedId = entry.id;
-    refreshDerived(plan, kind, formId);
+    refreshDerived(block, kind);
+    if (kind === 'questions') block.updatedAt = formatDate(new Date());
   });
   return savedId;
 }
 
-function removeEntry(planId, kind, id, formId) {
-  getEntry(planId, kind, id, formId);
+function removeEntry(planId, kind, id, blockId) {
+  getEntry(planId, kind, id, blockId);
   updateState(state => {
     const plan = state.plans.find(item => item.id === planId);
-    const entries = entriesOf(plan, kind, formId);
+    if (kind === 'block' || kind === 'notes') {
+      plan.blocks = plan.blocks.filter(block => block.id !== id);
+      return;
+    }
+    const block = blockOf(plan, blockId);
+    const entries = entriesOf(block, kind);
     const index = entries.findIndex(item => entryId(item) === String(id));
     if (index >= 0) entries.splice(index, 1);
-    refreshDerived(plan, kind, formId);
+    refreshDerived(block, kind);
   });
 }
 

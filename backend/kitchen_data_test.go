@@ -68,49 +68,47 @@ func TestValidateDataRules(t *testing.T) {
 	state := func(mutate func(map[string]any)) map[string]any {
 		tree := decode(t, `{"categories":["荤菜"],"dishes":[{"id":"d1","name":"番茄炒蛋","category":"荤菜","image":"/assets/dishes/dish-1.png","ingredients":[],"planDates":[],"wantedBy":["owner"],"doneDates":[]}],
 			"inventory":[{"id":"s1","name":"葱","quantity":"3根"}],"history":[],
-			"plans":[{"id":"p1","title":"周末","type":"travel","status":"done","todos":[{"id":"t1","title":"买票","owner":"member","done":true}],
-			  "checklist":[],"bookings":[],"itinerary":[{"id":"day1","day":1,"title":"出发","scenes":[]}],"forms":[{"id":"f1","title":"问卷","owner":"owner","questions":[{"id":"q1","label":"想吃什么","type":"choice","options":["a","b"],"answer":""}]}],
-			  "budget":{"total":0,"entries":[{"id":"e1","name":"油费","amount":300,"paid":false}]}}],
+			"plans":[{"id":"p1","title":"周末","type":"travel","status":"done","blocks":[
+			  {"id":"blk1","kind":"list","title":"待办","items":[{"id":"t1","title":"买票","owner":"member","done":true}]},
+			  {"id":"blk2","kind":"itinerary","title":"行程","days":[{"id":"day1","day":1,"date":"2026-12-05","title":"出发","scenes":[]}]},
+			  {"id":"blk3","kind":"notes","title":"笔记","body":"随便写"},
+			  {"id":"blk4","kind":"budget","title":"预算","entries":[{"id":"e1","name":"油费","amount":300,"paid":false}]}]}],
 			"wishes":[{"id":"w1","title":"看海","wantedBy":[]}],"activities":[{"id":"a1","actor":"owner","kind":"plan","text":"完成"}]}`)
 		object := tree.(map[string]any)
 		mutate(object)
 		return object
 	}
+	const planBlocks = "plans"
 	cases := []struct {
 		name    string
 		mutate  func(map[string]any)
 		message string
 	}{
 		{"valid snapshot", func(m map[string]any) {}, ""},
+		{"plan without blocks (legacy)", func(m map[string]any) { delete(m[planBlocks].([]any)[0].(map[string]any), "blocks") }, ""},
 		{"device-local photo", func(m map[string]any) { m["dishes"].([]any)[0].(map[string]any)["image"] = "wxfile://tmp/abc" }, "请先上传菜品照片，不能保存设备本地文件路径"},
 		{"missing dish ingredients", func(m map[string]any) { delete(m["dishes"].([]any)[0].(map[string]any), "ingredients") }, "文本列表格式无效"},
-		{"personal role in todo", func(m map[string]any) {
-			m["plans"].([]any)[0].(map[string]any)["todos"].([]any)[0].(map[string]any)["owner"] = "me"
+		{"missing plan title", func(m map[string]any) { delete(m[planBlocks].([]any)[0].(map[string]any), "title") }, "必要的文本字段缺失"},
+		{"blocks not a list", func(m map[string]any) { m[planBlocks].([]any)[0].(map[string]any)["blocks"] = map[string]any{} }, "计划板块必须是列表"},
+		{"unknown block kind", func(m map[string]any) {
+			m[planBlocks].([]any)[0].(map[string]any)["blocks"].([]any)[0].(map[string]any)["kind"] = "chat"
+		}, "计划板块类型无效"},
+		{"personal role in list item", func(m map[string]any) {
+			m[planBlocks].([]any)[0].(map[string]any)["blocks"].([]any)[0].(map[string]any)["items"].([]any)[0].(map[string]any)["owner"] = "me"
 		}, "负责人必须使用厨房成员角色"},
 		{"personal role in activity", func(m map[string]any) { m["activities"].([]any)[0].(map[string]any)["actor"] = "partner" }, "负责人必须使用厨房成员角色"},
 		{"duplicate nested ids", func(m map[string]any) {
-			p := m["plans"].([]any)[0].(map[string]any)
-			p["todos"] = append(p["todos"].([]any), p["todos"].([]any)[0])
+			block := m[planBlocks].([]any)[0].(map[string]any)["blocks"].([]any)[0].(map[string]any)
+			block["items"] = append(block["items"].([]any), block["items"].([]any)[0])
 		}, "条目编号重复"},
 		{"empty nested id", func(m map[string]any) {
-			m["plans"].([]any)[0].(map[string]any)["todos"].([]any)[0].(map[string]any)["id"] = ""
+			m[planBlocks].([]any)[0].(map[string]any)["blocks"].([]any)[0].(map[string]any)["items"].([]any)[0].(map[string]any)["id"] = ""
 		}, "条目编号无效"},
+		{"duplicate block ids", func(m map[string]any) {
+			plan := m[planBlocks].([]any)[0].(map[string]any)
+			plan["blocks"] = append(plan["blocks"].([]any), plan["blocks"].([]any)[0])
+		}, "条目编号重复"},
 		{"duplicate top-level ids", func(m map[string]any) { m["wishes"] = append(m["wishes"].([]any), m["wishes"].([]any)[0]) }, "条目编号重复"},
-		{"negative budget", func(m map[string]any) {
-			m["plans"].([]any)[0].(map[string]any)["budget"].(map[string]any)["entries"].([]any)[0].(map[string]any)["amount"] = json.Number("-1")
-		}, "预算金额无效"},
-		{"string budget amount", func(m map[string]any) {
-			m["plans"].([]any)[0].(map[string]any)["budget"].(map[string]any)["entries"].([]any)[0].(map[string]any)["amount"] = "1"
-		}, "预算金额无效"},
-		{"unknown question type", func(m map[string]any) {
-			m["plans"].([]any)[0].(map[string]any)["forms"].([]any)[0].(map[string]any)["questions"].([]any)[0].(map[string]any)["type"] = "date"
-		}, "问题类型无效"},
-		{"fractional itinerary day", func(m map[string]any) {
-			m["plans"].([]any)[0].(map[string]any)["itinerary"].([]any)[0].(map[string]any)["day"] = json.Number("1.5")
-		}, "行程天数无效"},
-		{"non-object nested entry", func(m map[string]any) {
-			m["plans"].([]any)[0].(map[string]any)["budget"].(map[string]any)["entries"] = []any{"oops"}
-		}, "必要的文本字段缺失"},
 		{"prototype key", func(m map[string]any) { m["wishes"].([]any)[0].(map[string]any)["constructor"] = "x" }, "字段名称无效"},
 		{"category not a string", func(m map[string]any) { m["categories"] = []any{1} }, "条目编号或分类无效"},
 		{"collection not a list", func(m map[string]any) { m["history"] = map[string]any{} }, "业务集合必须是列表"},
