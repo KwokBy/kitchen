@@ -7,6 +7,9 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/google/uuid"
 )
 
 func decode(t *testing.T, raw string) any {
@@ -171,5 +174,46 @@ func TestSanitizeErrorDropsQuery(t *testing.T) {
 	text := sanitizeError(err).Error()
 	if strings.Contains(text, "TOPSECRET") || !strings.Contains(text, "/jscode2session") {
 		t.Fatalf("secret leaked or path lost: %s", text)
+	}
+}
+
+func TestScopedDataTokens(t *testing.T) {
+	a := &app{jwtSecret: []byte("test-secret")}
+	owner := uuid.New()
+	full, err := signToken(a.jwtSecret, owner, time.Hour, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	scoped, err := signToken(a.jwtSecret, owner, time.Hour, tokenScopeData)
+	if err != nil {
+		t.Fatal(err)
+	}
+	weird, _ := signToken(a.jwtSecret, owner, time.Hour, "admin")
+	with := func(token string) *http.Request {
+		r := httptest.NewRequest(http.MethodGet, "/", nil)
+		r.Header.Set("Authorization", "Bearer "+token)
+		return r
+	}
+	if who, err := a.authenticateData(with(scoped)); err != nil || who.userID != owner || who.scope != tokenScopeData {
+		t.Fatalf("scoped token must pass data auth: %v %+v", err, who)
+	}
+	if who, err := a.authenticateData(with(full)); err != nil || who.scope != "" {
+		t.Fatalf("account token must pass data auth: %v %+v", err, who)
+	}
+	if _, err := a.authenticateData(with(weird)); err == nil || err.(*apiError).status != http.StatusUnauthorized {
+		t.Fatalf("unknown scope must be rejected, got %v", err)
+	}
+	if err := mintTokenCommand([]string{"-user", "not-a-uuid"}); err == nil {
+		t.Fatal("mint must reject invalid user ids")
+	}
+	if err := mintTokenCommand([]string{"-user", owner.String(), "-scope", "admin"}); err == nil {
+		t.Fatal("mint must reject unknown scopes")
+	}
+	// Account-level routes refuse scoped tokens: agents never touch profiles or kitchen settings.
+	if _, err := a.authenticate(with(scoped)); err == nil || err.(*apiError).status != http.StatusForbidden {
+		t.Fatalf("scoped token must be refused on account routes, got %v", err)
+	}
+	if id, err := a.authenticate(with(full)); err != nil || id != owner {
+		t.Fatalf("account token must pass account auth: %v", err)
 	}
 }

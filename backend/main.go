@@ -61,6 +61,14 @@ func main() {
 	quiet = strings.EqualFold(os.Getenv("LOG_LEVEL"), "error")
 	ctx := context.Background()
 
+	// "token" mints an API token without starting the server: for scripts and agent integrations.
+	if len(os.Args) > 1 && os.Args[1] == "token" {
+		if err := mintTokenCommand(os.Args[2:]); err != nil {
+			log.Fatalf("token: %v", err)
+		}
+		return
+	}
+
 	config, err := pgxpool.ParseConfig(requiredEnv("DATABASE_URL"))
 	if err != nil {
 		log.Fatalf("invalid DATABASE_URL: %v", err)
@@ -205,24 +213,53 @@ func writeJSON(w http.ResponseWriter, status int, value any) {
 	_ = encoder.Encode(value)
 }
 
-// authenticate verifies the HS256 bearer token and returns the user id in its "sub" claim.
+// identity is the authenticated caller: a kitchen member, optionally restricted to the data endpoints.
+type identity struct {
+	userID uuid.UUID
+	scope  string
+}
+
+// tokenScopeData marks long-lived tokens for scripts and agents; they cannot touch accounts or kitchen settings.
+const tokenScopeData = "kitchen-data"
+
+type tokenClaims struct {
+	jwt.RegisteredClaims
+	Scope string `json:"scope,omitempty"`
+}
+
+// authenticate verifies an account token (no scope) and returns the user id in its "sub" claim.
 func (a *app) authenticate(r *http.Request) (uuid.UUID, error) {
+	who, err := a.authenticateData(r)
+	if err != nil {
+		return uuid.Nil, err
+	}
+	if who.scope != "" {
+		return uuid.Nil, &apiError{status: http.StatusForbidden, message: "该令牌只能访问厨房数据"}
+	}
+	return who.userID, nil
+}
+
+// authenticateData accepts account tokens as well as tokens scoped to kitchen-data.
+func (a *app) authenticateData(r *http.Request) (identity, error) {
 	const prefix = "Bearer "
 	header := r.Header.Get("Authorization")
 	if !strings.HasPrefix(header, prefix) {
-		return uuid.Nil, errUnauthorized
+		return identity{}, errUnauthorized
 	}
-	claims := jwt.RegisteredClaims{}
+	claims := tokenClaims{}
 	_, err := jwt.ParseWithClaims(header[len(prefix):], &claims, func(*jwt.Token) (any, error) { return a.jwtSecret, nil },
 		jwt.WithValidMethods([]string{"HS256"}), jwt.WithExpirationRequired(), jwt.WithLeeway(60*time.Second))
 	if err != nil {
-		return uuid.Nil, errUnauthorized
+		return identity{}, errUnauthorized
 	}
 	id, err := uuid.Parse(claims.Subject)
 	if err != nil {
-		return uuid.Nil, errUnauthorized
+		return identity{}, errUnauthorized
 	}
-	return id, nil
+	if claims.Scope != "" && claims.Scope != tokenScopeData {
+		return identity{}, errUnauthorized
+	}
+	return identity{userID: id, scope: claims.Scope}, nil
 }
 
 // pathUUID mirrors axum's Path<Uuid>: an unparsable segment is a plain-text 400.

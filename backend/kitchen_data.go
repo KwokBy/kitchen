@@ -283,7 +283,7 @@ type dataResponse struct {
 }
 
 func (a *app) getData(w http.ResponseWriter, r *http.Request) {
-	userID, err := a.authenticate(r)
+	who, err := a.authenticateData(r)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -293,7 +293,7 @@ func (a *app) getData(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	if err := a.requireMember(r, userID, kitchenID); err != nil {
+	if err := a.requireMember(r, who.userID, kitchenID); err != nil {
 		writeError(w, err)
 		return
 	}
@@ -313,7 +313,7 @@ type saveDataRequest struct {
 }
 
 func (a *app) putData(w http.ResponseWriter, r *http.Request) {
-	userID, err := a.authenticate(r)
+	who, err := a.authenticateData(r)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -328,7 +328,7 @@ func (a *app) putData(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	if err := a.requireMember(r, userID, kitchenID); err != nil {
+	if err := a.requireMember(r, who.userID, kitchenID); err != nil {
 		writeError(w, err)
 		return
 	}
@@ -382,7 +382,7 @@ func (a *app) putData(w http.ResponseWriter, r *http.Request) {
 	}
 	var revision int64
 	err = tx.QueryRow(r.Context(), `UPDATE kitchen_data SET data = $2, revision = revision + 1, updated_by = $3, updated_at = now()
-		WHERE kitchen_id = $1 AND revision = $4 RETURNING revision`, kitchenID, []byte(body.Data), userID, body.ExpectedRevision).Scan(&revision)
+		WHERE kitchen_id = $1 AND revision = $4 RETURNING revision`, kitchenID, []byte(body.Data), who.userID, body.ExpectedRevision).Scan(&revision)
 	if err == pgx.ErrNoRows {
 		writeError(w, conflict("厨房数据已更新，请合并后重试"))
 		return
@@ -406,7 +406,7 @@ type uploadMediaRequest struct {
 }
 
 func (a *app) uploadMedia(w http.ResponseWriter, r *http.Request) {
-	userID, err := a.authenticate(r)
+	who, err := a.authenticateData(r)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -421,7 +421,7 @@ func (a *app) uploadMedia(w http.ResponseWriter, r *http.Request) {
 		writeError(w, err)
 		return
 	}
-	if err := a.requireMember(r, userID, kitchenID); err != nil {
+	if err := a.requireMember(r, who.userID, kitchenID); err != nil {
 		writeError(w, err)
 		return
 	}
@@ -436,7 +436,7 @@ func (a *app) uploadMedia(w http.ResponseWriter, r *http.Request) {
 	}
 	id := uuid.New()
 	if _, err := a.pool.Exec(r.Context(), "INSERT INTO kitchen_media (id, kitchen_id, uploaded_by, content_type, content) VALUES ($1, $2, $3, $4, $5)",
-		id, kitchenID, userID, body.ContentType, content); err != nil {
+		id, kitchenID, who.userID, body.ContentType, content); err != nil {
 		writeError(w, internal(err))
 		return
 	}
@@ -463,7 +463,7 @@ func validateImage(contentType string, content []byte) error {
 }
 
 func (a *app) getMedia(w http.ResponseWriter, r *http.Request) {
-	userID, err := a.authenticate(r)
+	who, err := a.authenticateData(r)
 	if err != nil {
 		writeError(w, err)
 		return
@@ -476,7 +476,7 @@ func (a *app) getMedia(w http.ResponseWriter, r *http.Request) {
 	var content []byte
 	var contentType string
 	err = a.pool.QueryRow(r.Context(), `SELECT m.content, m.content_type FROM kitchen_media m
-		JOIN kitchen_members km ON km.kitchen_id = m.kitchen_id AND km.user_id = $2 WHERE m.id = $1`, id, userID).Scan(&content, &contentType)
+		JOIN kitchen_members km ON km.kitchen_id = m.kitchen_id AND km.user_id = $2 WHERE m.id = $1`, id, who.userID).Scan(&content, &contentType)
 	if err == pgx.ErrNoRows {
 		writeError(w, notFound("图片不存在或无权访问"))
 		return

@@ -6,6 +6,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"flag"
+	"fmt"
 	"net/http"
 	"net/url"
 	"strings"
@@ -119,17 +121,50 @@ func (a *app) wechatLogin(w http.ResponseWriter, r *http.Request) {
 		writeError(w, internal(err))
 		return
 	}
-	now := time.Now()
-	token, err := jwt.NewWithClaims(jwt.SigningMethodHS256, jwt.MapClaims{
-		"sub": userID.String(),
-		"iat": now.Unix(),
-		"exp": now.Add(30 * 24 * time.Hour).Unix(),
-	}).SignedString(a.jwtSecret)
+	token, err := signToken(a.jwtSecret, userID, 30*24*time.Hour, "")
 	if err != nil {
 		writeError(w, internal(err))
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"token": token, "user": map[string]string{"id": userID.String()}})
+}
+
+// signToken issues an HS256 token with the same claims shape the mini program and the previous service used.
+func signToken(secret []byte, userID uuid.UUID, ttl time.Duration, scope string) (string, error) {
+	now := time.Now()
+	claims := tokenClaims{}
+	claims.Subject = userID.String()
+	claims.IssuedAt = jwt.NewNumericDate(now)
+	claims.ExpiresAt = jwt.NewNumericDate(now.Add(ttl))
+	claims.Scope = scope
+	return jwt.NewWithClaims(jwt.SigningMethodHS256, claims).SignedString(secret)
+}
+
+// mintTokenCommand implements "xiguifei-kitchen-api token -user <uuid> [-days 365] [-scope kitchen-data]".
+func mintTokenCommand(args []string) error {
+	flags := flag.NewFlagSet("token", flag.ContinueOnError)
+	user := flags.String("user", "", "user id (uuid) the token acts as")
+	days := flags.Int("days", 365, "validity in days")
+	scope := flags.String("scope", tokenScopeData, "token scope; empty means a full account token")
+	if err := flags.Parse(args); err != nil {
+		return err
+	}
+	userID, err := uuid.Parse(strings.TrimSpace(*user))
+	if err != nil {
+		return errors.New("-user must be a uuid (see GET /v1/kitchens members[].userId)")
+	}
+	if *days <= 0 {
+		return errors.New("-days must be positive")
+	}
+	if *scope != "" && *scope != tokenScopeData {
+		return errors.New("-scope must be empty or " + tokenScopeData)
+	}
+	token, err := signToken([]byte(requiredEnv("JWT_SECRET")), userID, time.Duration(*days)*24*time.Hour, *scope)
+	if err != nil {
+		return err
+	}
+	fmt.Println(token)
+	return nil
 }
 
 func (a *app) createKitchen(w http.ResponseWriter, r *http.Request) {
@@ -195,12 +230,14 @@ func (a *app) createKitchen(w http.ResponseWriter, r *http.Request) {
 	}})
 }
 
+// currentKitchen also accepts kitchen-data scoped tokens so agents can show kitchen and member names.
 func (a *app) currentKitchen(w http.ResponseWriter, r *http.Request) {
-	userID, err := a.authenticate(r)
+	who, err := a.authenticateData(r)
 	if err != nil {
 		writeError(w, err)
 		return
 	}
+	userID := who.userID
 	kitchen, found, err := scanKitchen(a.pool.QueryRow(r.Context(), kitchenSelect, userID))
 	if err != nil {
 		writeError(w, internal(err))

@@ -1,6 +1,9 @@
 const KEYS = ['categories', 'dishes', 'inventory', 'history', 'plans', 'wishes', 'activities'];
 const clone = value => value === undefined ? undefined : JSON.parse(JSON.stringify(value));
-const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+// 服务器 JSONB 会重排对象键，比较时忽略键序，否则每次拉取都会把同样的内容再传一遍。
+const sorted = value => Array.isArray(value) ? value.map(sorted)
+  : value && typeof value === 'object' ? Object.fromEntries(Object.keys(value).sort().map(key => [key, sorted(value[key])])) : value;
+const equal = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
 const empty = () => Object.fromEntries(KEYS.map(key => [key, []]));
 
 function extract(state) {
