@@ -162,3 +162,14 @@ func TestDecodeStrictMirrorsAxumRejections(t *testing.T) {
 		t.Fatalf("valid body should decode, got %v / %+v", err, body)
 	}
 }
+
+func TestSanitizeErrorDropsQuery(t *testing.T) {
+	_, err := http.Get("http://127.0.0.1:1/jscode2session?appid=a&secret=TOPSECRET&js_code=c")
+	if err == nil {
+		t.Fatal("expected a connection error")
+	}
+	text := sanitizeError(err).Error()
+	if strings.Contains(text, "TOPSECRET") || !strings.Contains(text, "/jscode2session") {
+		t.Fatalf("secret leaked or path lost: %s", text)
+	}
+}

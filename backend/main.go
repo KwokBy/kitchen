@@ -5,9 +5,11 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"os/signal"
 	"strings"
@@ -165,8 +167,19 @@ var (
 
 // internal logs the underlying failure and collapses it to the generic 500 message.
 func internal(err error) error {
-	errorf("request failed: %v", err)
+	errorf("request failed: %v", sanitizeError(err))
 	return errInternal
+}
+
+// sanitizeError drops query strings before logging: WeChat request URLs carry the app secret or access token.
+func sanitizeError(err error) error {
+	var urlErr *url.Error
+	if errors.As(err, &urlErr) {
+		if parsed, parseErr := url.Parse(urlErr.URL); parseErr == nil {
+			return fmt.Errorf("%s %s://%s%s: %w", urlErr.Op, parsed.Scheme, parsed.Host, parsed.Path, urlErr.Err)
+		}
+	}
+	return err
 }
 
 func writeError(w http.ResponseWriter, err error) {
