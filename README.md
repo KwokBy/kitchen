@@ -17,11 +17,16 @@
 
 ```text
 miniprogram/   原生微信小程序
-backend/       Go API（net/http + pgx）
+backend/       Go API（net/http + pgx），启动时自动跑 migrations/
+agent/         CLI + MCP：让 AI agent 按业务语义读写共享数据（复用小程序 services 层）
+skills/        xiguifei-kitchen skill（pi / Claude 等按需加载）
+deploy/        release.sh 一键发布后端到服务器
 docker-compose.yml
 ```
 
 没有使用微信云开发或云托管。正式环境由你的服务器提供 API 和 PostgreSQL。
+
+更多文档：[启动与部署](docs/setup.md) · [API](docs/api.md) · [让 agent 操作数据（CLI / MCP / Skill）](docs/agent.md)
 
 ## 开发与测试
 ```bash
@@ -41,6 +46,8 @@ E2E 依赖本机微信开发者工具已登录并开启服务端口（CLI 可用
 4. 编译即可。此模式的数据只保存在开发者工具本地缓存中，方便先确认交互和视觉。
 
 ## 启动 Go 后端
+
+完整步骤（Docker、服务器发布与回滚、常见问题）见 [docs/setup.md](docs/setup.md)。
 
 先创建配置：
 
@@ -88,12 +95,24 @@ module.exports = {
 
 ## API
 
+完整说明见 [docs/api.md](docs/api.md)。要点：
 - `GET /healthz`
 - `POST /v1/auth/wechat`：用 `wx.login()` 的 code 换取应用 JWT。
 - `POST /v1/kitchens`：创建厨房并生成邀请码。
 - `POST /v1/kitchens/join`：通过邀请码加入厨房。
 
 菜品（含图片路径）、菜单、冰箱、菜篮子、计划、愿望和动态默认保存在当前设备的 `wx` 本地缓存中；连接后端后通过 `GET/PUT /v1/kitchens/{id}/state` 在成员之间同步，首次连接时由用户选择「导入本机数据」或「使用服务器数据」。
+
+## 让 AI agent 操作数据
+
+```bash
+node agent/cli.js list                                  # 44 个操作：建计划 / 加行程 / 排菜 / 记做饭 / 补冰箱……
+node agent/cli.js overview
+node agent/cli.js plan_create --title "周末看海" --type travel --startDate 2026-12-05 --endDate 2026-12-06
+node agent/mcp.js                                       # MCP stdio，给 Claude Code / Cursor 等
+```
+
+配置、令牌签发与 skill 说明见 [docs/agent.md](docs/agent.md)。
 
 ## 发布注意
 

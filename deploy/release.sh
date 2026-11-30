@@ -22,7 +22,7 @@ WORK=$(mktemp -d)
 OUT="$WORK/$REL"
 mkdir -p "$OUT/backend/migrations"
 
-echo "==> 编译 linux/amd64（$SHORT）"
+echo "==> 编译 linux/amd64（${SHORT}）"
 (cd "$ROOT/backend" && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o "$OUT/xiguifei-kitchen-api" .)
 cp "$ROOT"/backend/go.mod "$ROOT"/backend/go.sum "$ROOT"/backend/Dockerfile "$ROOT"/backend/.env.example "$ROOT"/backend/*.go "$OUT/backend/"
 cp "$ROOT"/backend/migrations/*.sql "$OUT/backend/migrations/"
@@ -74,4 +74,4 @@ ssh -o BatchMode=yes "$SERVER" "set -euo pipefail
 echo "==> 验证 $HEALTH_URL"
 curl -s --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null -w 'healthz %{http_code}\n' "$HEALTH_URL"
 rm -rf "$WORK"
-echo "发布完成：$REL（镜像 xiguifei-kitchen-api:$TAG）"
+echo "发布完成：${REL}（镜像 xiguifei-kitchen-api:${TAG}）"
